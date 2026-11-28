@@ -10,6 +10,7 @@ class TvButton extends StatelessWidget {
   final double? borderRadius;
   final bool? autofocus;
   final Function(bool focus)? onFocusChanged;
+  final bool Function(KeyEvent event)? consumeKeyEvent;
   final Widget Function(BuildContext context, bool hasFocus)? builder;
 
   const TvButton({
@@ -21,6 +22,7 @@ class TvButton extends StatelessWidget {
     this.borderRadius,
     this.autofocus,
     this.onFocusChanged,
+    this.consumeKeyEvent,
     this.builder,
   });
 
@@ -31,9 +33,14 @@ class TvButton extends StatelessWidget {
     return Focus(
       autofocus: autofocus ?? false,
       onFocusChange: onFocusChanged,
-      onKeyEvent: (node, event) => onPressed != null
-          ? onTvSelect(event, context, onPressed!)
-          : KeyEventResult.ignored,
+      onKeyEvent: (node, event) {
+        if (consumeKeyEvent?.call(event) ?? false) {
+          return KeyEventResult.handled;
+        }
+        return onPressed != null
+            ? onTvSelect(event, context, onPressed!)
+            : KeyEventResult.ignored;
+      },
       child: Builder(
         builder: (ctx) {
           bool hasFocus = Focus.of(ctx).hasFocus;
