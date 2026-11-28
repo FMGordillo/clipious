@@ -5,39 +5,52 @@ import 'package:clipious/videos/models/video.dart';
 final _googleCdnRegex = RegExp(r'https://(.+)googlevideo.com/');
 
 typedef LinuxStream = ({String url, Map<String, String>? headers});
+typedef LinuxVideoSources = ({
+  LinuxStream initial,
+  Map<String, LinuxStream> progressive,
+});
 
-/// shortcut: prefer HLS / progressive over DASH for media_kit; add track UI later if needed.
-Future<LinuxStream?> resolveLinuxVideoUrl(Video video) async {
+Future<LinuxVideoSources?> resolveLinuxVideoSources(
+  Video video, {
+  required bool useDash,
+}) async {
   final server = await db.getCurrentlySelectedServer();
-  final useProxy = service.useProxy();
+  return _resolveVideoSources(
+    video,
+    server,
+    service.useProxy(),
+    useDash: useDash,
+  );
+}
 
-  if (video.hlsUrl != null) {
-    return _absolute(
-      video.hlsUrl!,
-      server,
-      useProxy: useProxy,
-      appendLocal: true,
+LinuxVideoSources? _resolveVideoSources(
+  Video video,
+  Server server,
+  bool useProxy, {
+  required bool useDash,
+}) {
+  final manifest = video.hlsUrl ?? (useDash ? video.dashUrl : null);
+  if (manifest != null) {
+    return (
+      initial: _absolute(
+        manifest,
+        server,
+        useProxy: useProxy,
+        appendLocal: true,
+      ),
+      progressive: const <String, LinuxStream>{},
     );
   }
 
   final streams = video.formatStreams;
   if (streams != null && streams.isNotEmpty) {
-    var url = streams.last.url;
-    if (!url.startsWith('http')) {
-      url = '${server.url}$url';
-    }
-    if (useProxy) {
-      url = url.replaceFirst(_googleCdnRegex, '${server.url}/');
-    }
-    return (url: url, headers: server.headersForUrl(url));
-  }
-
-  if (video.dashUrl != null) {
-    return _absolute(
-      video.dashUrl!,
-      server,
-      useProxy: useProxy,
-      appendLocal: true,
+    final progressive = {
+      for (final stream in streams)
+        stream.qualityLabel: _resolveFormat(stream.url, server, useProxy),
+    };
+    return (
+      initial: progressive[streams.last.qualityLabel]!,
+      progressive: progressive,
     );
   }
 
@@ -52,18 +65,23 @@ Future<LinuxStream?> resolveLinuxAudioUrl(Video video) async {
       ?.where((e) => e.type.contains('audio'))
       .firstOrNull;
   if (audio != null) {
-    var url = audio.url;
-    if (!url.startsWith('http')) {
-      url = '${server.url}$url';
-    }
-    if (useProxy) {
-      url = url.replaceFirst(_googleCdnRegex, '${server.url}/');
-    }
-    return (url: url, headers: server.headersForUrl(url));
+    return _resolveFormat(audio.url, server, useProxy);
   }
 
-  // Fall back to progressive muxed stream (includes audio).
-  return resolveLinuxVideoUrl(video);
+  // Preserve the HLS, progressive, then DASH fallback for audio.
+  return _resolveVideoSources(
+    video,
+    server,
+    useProxy,
+    useDash: video.formatStreams?.isNotEmpty != true,
+  )?.initial;
+}
+
+LinuxStream _resolveFormat(String url, Server server, bool useProxy) {
+  if (useProxy) {
+    url = url.replaceFirst(_googleCdnRegex, '${server.url}/');
+  }
+  return _absolute(url, server, useProxy: useProxy);
 }
 
 LinuxStream _absolute(

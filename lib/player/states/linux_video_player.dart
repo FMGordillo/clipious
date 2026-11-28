@@ -42,6 +42,10 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
   List<Caption> _captions = [];
   int _selectedSubtitle = -1;
   int _subtitleRequest = 0;
+  int? _resumeSubtitle;
+  LinuxVideoSources? _sources;
+  bool _changingQuality = false;
+  bool _manualManifestQuality = false;
 
   LinuxVideoPlayerCubit(
     super.initialState,
@@ -146,6 +150,7 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
   @override
   void disposeControllers() {
     _subtitleRequest++;
+    _sources = null;
     WakelockPlus.disable();
     _playingSub?.cancel();
     _completedSub?.cancel();
@@ -164,6 +169,9 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
     final subtitleRequest = ++_subtitleRequest;
     _captions = [];
     _selectedSubtitle = -1;
+    _resumeSubtitle = null;
+    _sources = null;
+    _changingQuality = false;
     if (player.state.isAudio) {
       return;
     }
@@ -188,13 +196,23 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
       }
     }
 
-    final stream = await resolveLinuxVideoUrl(video);
-    if (stream == null) {
+    final sources = await resolveLinuxVideoSources(
+      video,
+      useDash: settings.state.useDash,
+    );
+    if (isClosed || subtitleRequest != _subtitleRequest) return;
+    if (sources == null) {
       player.setEvent(const MediaEvent(state: MediaState.error));
       return;
     }
+    final stream = sources.initial;
 
     _log.info('Playing ${stream.url}');
+    if (_manualManifestQuality) {
+      _manualManifestQuality = false;
+      await mkPlayer.setVideoTrack(VideoTrack.auto());
+      if (isClosed || subtitleRequest != _subtitleRequest) return;
+    }
     await mkPlayer.open(
       Media(stream.url, httpHeaders: stream.headers),
       play: true,
@@ -208,6 +226,7 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
     }
     super.playVideo(offline);
     if (isClosed || subtitleRequest != _subtitleRequest) return;
+    _sources = sources;
     _captions = video.captions;
     _restoreSubtitle();
   }
@@ -220,10 +239,16 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
       return;
     }
     _selectedSubtitle = 0;
-    final last = settings.state.rememberSubtitles
-        ? _captions.indexWhere((c) => c.label == settings.state.lastSubtitles)
-        : -1;
-    unawaited(_setSubtitle(last + 1, remember: false));
+    final index =
+        _resumeSubtitle ??
+        (settings.state.rememberSubtitles
+            ? _captions.indexWhere(
+                    (c) => c.label == settings.state.lastSubtitles,
+                  ) +
+                  1
+            : 0);
+    _resumeSubtitle = null;
+    unawaited(_setSubtitle(index, remember: false));
   }
 
   @override
@@ -277,7 +302,19 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
   double? speed() => _rate;
 
   @override
-  List<String> getVideoTracks() => [];
+  List<String> getVideoTracks() {
+    final sources = _sources;
+    if (sources == null || _changingQuality) return [];
+    final tracks = sources.progressive.isNotEmpty
+        ? sources.progressive.keys.toList()
+        : _manifestVideoTracks.map((track) => '${track.h}p').toList();
+    return tracks.length > 1 ? tracks : [];
+  }
+
+  List<VideoTrack> get _manifestVideoTracks => {
+    for (final track in mkPlayer.state.tracks.video)
+      if ((track.h ?? 0) > 0 && track.image != true) track.h: track,
+  }.values.toList();
 
   @override
   List<String> getAudioTracks() => [];
@@ -287,7 +324,20 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
       _selectedSubtitle == -1 ? [] : ['Off', ..._captions.map((c) => c.label)];
 
   @override
-  int selectedVideoTrack() => -1;
+  int selectedVideoTrack() {
+    final sources = _sources;
+    if (sources == null) return -1;
+    if (sources.progressive.isNotEmpty) {
+      final url = mkPlayer.state.playlist.medias.firstOrNull?.uri;
+      return sources.progressive.values.toList().indexWhere(
+        (stream) => stream.url == url,
+      );
+    }
+    final track = mkPlayer.state.track.video;
+    return _manifestVideoTracks.indexWhere(
+      (candidate) => candidate.h == (track.h ?? mkPlayer.state.videoParams.h),
+    );
+  }
 
   @override
   int selectedAudioTrack() => -1;
@@ -296,7 +346,36 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
   int selectedSubtitle() => _selectedSubtitle;
 
   @override
-  void selectVideoTrack(int index) {}
+  Future<void> selectVideoTrack(int index) async {
+    final tracks = getVideoTracks();
+    if (index < 0 || index >= tracks.length || index == selectedVideoTrack()) {
+      return;
+    }
+    final sources = _sources!;
+    final stream = sources.progressive[tracks[index]];
+    if (stream == null) {
+      _manualManifestQuality = true;
+      await mkPlayer.setVideoTrack(_manifestVideoTracks[index]);
+      return;
+    }
+
+    _changingQuality = true;
+    final subtitle = _selectedSubtitle;
+    try {
+      await mkPlayer.open(
+        Media(stream.url, httpHeaders: stream.headers, start: position()),
+        play: isPlaying(),
+      );
+      if (!identical(sources, _sources) || isClosed) return;
+      if (subtitle >= 0) {
+        _resumeSubtitle = subtitle;
+        _selectedSubtitle = -1;
+        _restoreSubtitle();
+      }
+    } finally {
+      if (identical(sources, _sources)) _changingQuality = false;
+    }
+  }
 
   @override
   void selectAudioTrack(int index) {}

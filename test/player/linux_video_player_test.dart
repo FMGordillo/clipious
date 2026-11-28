@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:clipious/app/states/app.dart';
 import 'package:clipious/globals.dart';
 import 'package:clipious/home/models/db/home_layout.dart';
+import 'package:clipious/player/states/linux_stream_url.dart';
 import 'package:clipious/player/states/linux_video_player.dart';
 import 'package:clipious/player/states/player.dart';
 import 'package:clipious/player/states/player_controls.dart';
@@ -13,6 +14,7 @@ import 'package:clipious/settings/models/db/server.dart';
 import 'package:clipious/settings/states/settings.dart';
 import 'package:clipious/utils/sembast_sqflite_database.dart';
 import 'package:clipious/videos/models/caption.dart';
+import 'package:clipious/videos/models/format_stream.dart';
 import 'package:clipious/videos/models/video.dart';
 import 'package:easy_debounce/easy_debounce.dart';
 import 'package:flutter/material.dart';
@@ -38,9 +40,36 @@ class _CaptionService extends Service {
 class _PlatformPlayer extends PlatformPlayer {
   _PlatformPlayer() : super(configuration: const PlayerConfiguration());
 
+  static const hd = VideoTrack('1', null, null, h: 720);
+  static const sd = VideoTrack('2', null, null, h: 360);
+  bool openedPlaying = false;
+
   @override
   Future<void> open(Playable playable, {bool play = true}) async {
-    state = state.copyWith(width: 640, height: 360);
+    final media = playable as Media;
+    final path = Uri.parse(media.uri).path;
+    final manifest = path.endsWith('.m3u8') || path.endsWith('.mpd');
+    openedPlaying = play;
+    state = state.copyWith(
+      width: 640,
+      height: 360,
+      playlist: Playlist([media]),
+      tracks: Tracks(
+        video: [
+          VideoTrack.auto(),
+          VideoTrack.no(),
+          if (manifest) ...[hd, sd],
+        ],
+      ),
+      videoParams: manifest ? const VideoParams(h: 720) : null,
+    );
+  }
+
+  void updatePosition(Duration position) => positionController.add(position);
+
+  @override
+  Future<void> setVideoTrack(VideoTrack track) async {
+    state = state.copyWith(track: state.track.copyWith(video: track));
   }
 
   @override
@@ -160,5 +189,146 @@ void main() {
     await cubit.selectSubtitle(1);
     expect(cubit.selectedSubtitle(), 1);
     expect(settings.state.lastSubtitles, 'Français');
+  });
+
+  test('Linux switches progressive and manifest video quality', () async {
+    db = await SembastSqfDb.createInMemory();
+    addTearDown(() async => await db.close());
+    await db.upsertServer(
+      const Server(
+        url: 'https://invidious.example',
+        customHeaders: {'Authorization': 'Basic test'},
+      ),
+    );
+    final originalWakelock = wakelockPlusPlatformInstance;
+    wakelockPlusPlatformInstance = FakeWakelock();
+    addTearDown(() => wakelockPlusPlatformInstance = originalWakelock);
+    final app = TestAppCubit(AppState(0, null, HomeLayout()));
+    addTearDown(app.close);
+    await app.initState();
+    final settings = TestSettingsCubit(SettingsState.init(), app);
+    addTearDown(settings.close);
+    final player = SilentPlayerCubit(
+      PlayerState(playQueue: ListQueue()),
+      settings,
+    );
+    addTearDown(player.close);
+    final platform = _PlatformPlayer();
+    final mkPlayer = Player(platformPlayer: platform);
+    final cubit = LinuxVideoPlayerCubit(
+      VideoPlayerState(
+        colors: const ColorScheme.light(),
+        overFlowTextColor: Colors.white,
+        key: GlobalKey(),
+      ),
+      player,
+      settings,
+      mkPlayer: mkPlayer,
+    );
+    addTearDown(cubit.close);
+
+    const position = Duration(seconds: 23);
+    cubit.switchVideo(
+      Video(
+        videoId: 'progressive',
+        formatStreams: [
+          FormatStream(
+            '/360.mp4',
+            '18',
+            'video/mp4',
+            '',
+            '',
+            '',
+            '360p',
+            '',
+            '',
+          ),
+          FormatStream(
+            'https://cdn.example/720.mp4',
+            '22',
+            'video/mp4',
+            '',
+            '',
+            '',
+            '720p',
+            '',
+            '',
+          ),
+        ],
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(cubit.getVideoTracks(), ['360p', '720p']);
+    expect(cubit.selectedVideoTrack(), 1);
+    platform.updatePosition(position);
+    await Future<void>.delayed(Duration.zero);
+
+    await cubit.selectVideoTrack(0);
+    final media = mkPlayer.state.playlist.medias.single;
+    expect(media.uri, 'https://invidious.example/360.mp4');
+    expect(media.httpHeaders, {'Authorization': 'Basic test'});
+    expect(media.start, position);
+    expect(platform.openedPlaying, isFalse);
+    expect(cubit.selectedVideoTrack(), 0);
+
+    cubit.switchVideo(
+      Video(
+        videoId: 'hls',
+        liveNow: true,
+        hlsUrl: 'https://cdn.example/index.m3u8',
+        dashUrl: '/index.mpd',
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(cubit.getVideoTracks(), ['720p', '360p']);
+    expect(cubit.selectedVideoTrack(), 0);
+    final hls = mkPlayer.state.playlist.medias.single;
+    expect(hls.uri, 'https://cdn.example/index.m3u8');
+
+    await cubit.selectVideoTrack(1);
+    expect(mkPlayer.state.track.video, _PlatformPlayer.sd);
+    expect(cubit.selectedVideoTrack(), 1);
+    expect(mkPlayer.state.playlist.medias.single, same(hls));
+
+    cubit.switchVideo(
+      Video(videoId: 'next', hlsUrl: 'https://cdn.example/next.m3u8'),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(mkPlayer.state.track.video, VideoTrack.auto());
+    expect(cubit.selectedVideoTrack(), 0);
+
+    await settings.setUseProxy(true);
+    final vod = Video(
+      videoId: 'vod',
+      dashUrl: '/index.mpd?source=youtube',
+      formatStreams: [
+        FormatStream('/360.mp4', '18', 'video/mp4', '', '', '', '360p', '', ''),
+      ],
+    );
+    cubit.switchVideo(vod);
+    await Future<void>.delayed(Duration.zero);
+    final dash = mkPlayer.state.playlist.medias.single;
+    expect(
+      dash.uri,
+      'https://invidious.example/index.mpd?source=youtube&local=true',
+    );
+    expect(dash.httpHeaders, {'Authorization': 'Basic test'});
+    expect(cubit.getVideoTracks(), ['720p', '360p']);
+    await cubit.selectVideoTrack(1);
+    expect(mkPlayer.state.track.video, _PlatformPlayer.sd);
+    expect(mkPlayer.state.playlist.medias.single, same(dash));
+    expect(
+      (await resolveLinuxAudioUrl(vod))?.url,
+      'https://invidious.example/360.mp4',
+    );
+
+    await settings.setUseDash(false);
+    cubit.switchVideo(vod);
+    await Future<void>.delayed(Duration.zero);
+    expect(
+      mkPlayer.state.playlist.medias.single.uri,
+      'https://invidious.example/360.mp4',
+    );
+    expect(cubit.getVideoTracks(), isEmpty);
   });
 }
