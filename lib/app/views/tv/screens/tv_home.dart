@@ -75,6 +75,16 @@ class TvHomeScreen extends StatelessWidget {
     );
   }
 
+  void openHistory(BuildContext context) {
+    var locals = AppLocalizations.of(context)!;
+    AutoRouter.of(context).push(
+      TvGridRoute(
+        paginatedVideoList: HistoryVideoList(),
+        title: locals.history,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     ColorScheme colors = Theme.of(context).colorScheme;
@@ -173,6 +183,8 @@ class TvHomeScreen extends StatelessWidget {
                                                 openSubscriptions(context),
                                               (HomeDataSource.playlist) =>
                                                 openPlaylists(context),
+                                              (HomeDataSource.history) =>
+                                                openHistory(context),
                                               (HomeDataSource.trending) =>
                                                 openTrending(context),
                                               (HomeDataSource.popular) =>

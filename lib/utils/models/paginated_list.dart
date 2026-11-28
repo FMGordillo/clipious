@@ -4,6 +4,7 @@ import 'package:clipious/search/models/search_sort_by.dart';
 import 'package:clipious/search/models/search_type.dart';
 import 'package:clipious/utils/extensions/list_unique.dart';
 import 'package:clipious/utils/models/item_with_continuation.dart';
+import 'package:clipious/videos/models/db/history_video_cache.dart';
 import 'package:clipious/videos/models/user_feed.dart';
 import 'package:clipious/videos/models/video.dart';
 
@@ -24,6 +25,22 @@ abstract class PaginatedList<T> {
 }
 
 abstract class PaginatedVideoList extends PaginatedList<Video> {}
+
+class HistoryVideoList extends PageBasedPaginatedList<Video> {
+  HistoryVideoList()
+    : super(
+        maxResults: 20,
+        getItemsFunc: (page, maxResults) async {
+          final ids = await service.getUserHistory(page, maxResults);
+          return Future.wait(
+            ids.map(
+              (id) async =>
+                  (await HistoryVideoCache.fromVideoIdToVideo(id)).toVideo(),
+            ),
+          );
+        },
+      );
+}
 
 /// Paginated video list that uses the continuation concept
 class ContinuationList<T> extends PaginatedList<T> {
