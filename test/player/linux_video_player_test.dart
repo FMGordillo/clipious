@@ -4,6 +4,7 @@ import 'dart:convert';
 import 'package:clipious/app/states/app.dart';
 import 'package:clipious/globals.dart';
 import 'package:clipious/home/models/db/home_layout.dart';
+import 'package:clipious/player/models/media_event.dart';
 import 'package:clipious/player/states/linux_stream_url.dart';
 import 'package:clipious/player/states/linux_video_player.dart';
 import 'package:clipious/player/states/player.dart';
@@ -41,7 +42,7 @@ class _CaptionService extends Service {
 class _PlatformPlayer extends PlatformPlayer {
   _PlatformPlayer() : super(configuration: const PlayerConfiguration());
 
-  static const hd = VideoTrack('1', null, null, h: 720);
+  static const hd = VideoTrack('1', null, null, h: 720, codec: 'av1');
   static const sd = VideoTrack('2', null, null, h: 360);
   bool openedPlaying = false;
   List<VideoTrack> manifestTracks = [hd, sd];
@@ -69,6 +70,12 @@ class _PlatformPlayer extends PlatformPlayer {
   }
 
   void updatePosition(Duration position) => positionController.add(position);
+
+  void updateVideoHeight(int height) {
+    state = state.copyWith(videoParams: VideoParams(h: height));
+  }
+
+  void reportError(String message) => errorController.add(message);
 
   Future<void> command(List<String> command) async {
     lastCommand = command;
@@ -344,13 +351,23 @@ void main() {
     await db.upsertServer(const Server(url: 'https://invidious.example'));
     platform.manifestTracks = [_PlatformPlayer.hd];
     const sdUrl = 'https://cdn.example/videoplayback?id=sd';
+    const sdAv1Url = 'https://cdn.example/videoplayback?id=sd-av1';
     cubit.switchVideo(
       vod.copyWith(
         adaptiveFormats: [
           AdaptiveFormat.fromJson({
             'url': sdUrl,
             'itag': '134',
-            'type': 'video/mp4',
+            'type': 'video/mp4; codecs="avc1.4D401E"',
+            'clen': '',
+            'lmt': '',
+            'projectionType': 'RECTANGULAR',
+            'resolution': '360p',
+          }),
+          AdaptiveFormat.fromJson({
+            'url': sdAv1Url,
+            'itag': '396',
+            'type': 'video/mp4; codecs="av01.0.01M.08"',
             'clen': '',
             'lmt': '',
             'projectionType': 'RECTANGULAR',
@@ -369,7 +386,20 @@ void main() {
     expect(cubit.getVideoTracks(), ['360p', '720p']);
     expect(cubit.selectedVideoTrack(), 1);
     await cubit.selectVideoTrack(0);
-    expect(platform.lastCommand, ['video-add', sdUrl, 'select', '360p']);
+    expect(platform.lastCommand, ['video-add', sdAv1Url, 'select', '360p']);
     expect(mkPlayer.state.playlist.medias.single, same(directDash));
+
+    platform.reportError('Could not open codec.');
+    await Future<void>.delayed(Duration.zero);
+    expect(player.events.where((e) => e.state == MediaState.error), isEmpty);
+    platform.updateVideoHeight(360);
+    platform.updatePosition(position + const Duration(seconds: 1));
+    await Future<void>.delayed(Duration.zero);
+    platform.reportError('Could not open codec.');
+    await Future<void>.delayed(Duration.zero);
+    expect(
+      player.events.where((e) => e.state == MediaState.error),
+      hasLength(1),
+    );
   });
 }

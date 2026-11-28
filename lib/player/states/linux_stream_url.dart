@@ -4,12 +4,13 @@ import 'package:clipious/videos/models/adaptive_format.dart';
 import 'package:clipious/videos/models/video.dart';
 
 final _googleCdnRegex = RegExp(r'https://(.+)googlevideo.com/');
+final _mimeCodec = RegExp(r'codecs\s*=\s*"?([\w]+)');
 
 typedef LinuxStream = ({String url, Map<String, String>? headers});
 typedef LinuxVideoSources = ({
   LinuxStream initial,
   Map<String, LinuxStream> progressive,
-  Map<String, String> directDashVideoUrls,
+  Map<String, Map<String?, String>> directDashVideoUrls,
 });
 
 Future<LinuxVideoSources?> resolveLinuxVideoSources(
@@ -39,7 +40,7 @@ LinuxVideoSources? _resolveVideoSources(
       useProxy: useProxy,
       appendLocal: true,
     );
-    final directDashVideoUrls = <String, String>{};
+    final directDashVideoUrls = <String, Map<String?, String>>{};
     // Older FFmpeg can omit renditions from DASH with absolute BaseURLs.
     if (!useProxy &&
         video.hlsUrl == null &&
@@ -54,7 +55,17 @@ LinuxVideoSources? _resolveVideoSources(
             (url.scheme == 'https' || url.scheme == 'http') &&
             url.host.isNotEmpty &&
             server.headersForUrl(format.url)?.isNotEmpty != true) {
-          directDashVideoUrls.putIfAbsent(quality, () => format.url);
+          final codec = switch (_mimeCodec.firstMatch(format.type)?.group(1)) {
+            'av01' => 'av1',
+            'avc1' || 'avc3' => 'h264',
+            'vp09' => 'vp9',
+            'hev1' || 'hvc1' => 'hevc',
+            final codec => codec,
+          };
+          (directDashVideoUrls[quality] ??= {}).putIfAbsent(
+            codec,
+            () => format.url,
+          );
         }
       }
     }
@@ -74,7 +85,7 @@ LinuxVideoSources? _resolveVideoSources(
     return (
       initial: progressive[streams.last.qualityLabel]!,
       progressive: progressive,
-      directDashVideoUrls: const <String, String>{},
+      directDashVideoUrls: const <String, Map<String?, String>>{},
     );
   }
 
