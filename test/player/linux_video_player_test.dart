@@ -13,6 +13,7 @@ import 'package:clipious/service.dart';
 import 'package:clipious/settings/models/db/server.dart';
 import 'package:clipious/settings/states/settings.dart';
 import 'package:clipious/utils/sembast_sqflite_database.dart';
+import 'package:clipious/videos/models/adaptive_format.dart';
 import 'package:clipious/videos/models/caption.dart';
 import 'package:clipious/videos/models/format_stream.dart';
 import 'package:clipious/videos/models/video.dart';
@@ -43,6 +44,8 @@ class _PlatformPlayer extends PlatformPlayer {
   static const hd = VideoTrack('1', null, null, h: 720);
   static const sd = VideoTrack('2', null, null, h: 360);
   bool openedPlaying = false;
+  List<VideoTrack> manifestTracks = [hd, sd];
+  List<String>? lastCommand;
 
   @override
   Future<void> open(Playable playable, {bool play = true}) async {
@@ -58,7 +61,7 @@ class _PlatformPlayer extends PlatformPlayer {
         video: [
           VideoTrack.auto(),
           VideoTrack.no(),
-          if (manifest) ...[hd, sd],
+          if (manifest) ...manifestTracks,
         ],
       ),
       videoParams: manifest ? const VideoParams(h: 720) : null,
@@ -66,6 +69,10 @@ class _PlatformPlayer extends PlatformPlayer {
   }
 
   void updatePosition(Duration position) => positionController.add(position);
+
+  Future<void> command(List<String> command) async {
+    lastCommand = command;
+  }
 
   @override
   Future<void> setVideoTrack(VideoTrack track) async {
@@ -224,6 +231,7 @@ void main() {
       player,
       settings,
       mkPlayer: mkPlayer,
+      command: platform.command,
     );
     addTearDown(cubit.close);
 
@@ -330,5 +338,38 @@ void main() {
       'https://invidious.example/360.mp4',
     );
     expect(cubit.getVideoTracks(), isEmpty);
+
+    await settings.setUseProxy(false);
+    await settings.setUseDash(true);
+    await db.upsertServer(const Server(url: 'https://invidious.example'));
+    platform.manifestTracks = [_PlatformPlayer.hd];
+    const sdUrl = 'https://cdn.example/videoplayback?id=sd';
+    cubit.switchVideo(
+      vod.copyWith(
+        adaptiveFormats: [
+          AdaptiveFormat.fromJson({
+            'url': sdUrl,
+            'itag': '134',
+            'type': 'video/mp4',
+            'clen': '',
+            'lmt': '',
+            'projectionType': 'RECTANGULAR',
+            'resolution': '360p',
+          }),
+        ],
+      ),
+    );
+    await Future<void>.delayed(Duration.zero);
+    final directDash = mkPlayer.state.playlist.medias.single;
+    expect(
+      directDash.uri,
+      'https://invidious.example/index.mpd?source=youtube',
+    );
+    expect(directDash.httpHeaders, isEmpty);
+    expect(cubit.getVideoTracks(), ['360p', '720p']);
+    expect(cubit.selectedVideoTrack(), 1);
+    await cubit.selectVideoTrack(0);
+    expect(platform.lastCommand, ['video-add', sdUrl, 'select', '360p']);
+    expect(mkPlayer.state.playlist.medias.single, same(directDash));
   });
 }

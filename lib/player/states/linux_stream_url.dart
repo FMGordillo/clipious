@@ -1,5 +1,6 @@
 import 'package:clipious/globals.dart';
 import 'package:clipious/settings/models/db/server.dart';
+import 'package:clipious/videos/models/adaptive_format.dart';
 import 'package:clipious/videos/models/video.dart';
 
 final _googleCdnRegex = RegExp(r'https://(.+)googlevideo.com/');
@@ -8,6 +9,7 @@ typedef LinuxStream = ({String url, Map<String, String>? headers});
 typedef LinuxVideoSources = ({
   LinuxStream initial,
   Map<String, LinuxStream> progressive,
+  Map<String, String> directDashVideoUrls,
 });
 
 Future<LinuxVideoSources?> resolveLinuxVideoSources(
@@ -31,14 +33,35 @@ LinuxVideoSources? _resolveVideoSources(
 }) {
   final manifest = video.hlsUrl ?? (useDash ? video.dashUrl : null);
   if (manifest != null) {
+    final initial = _absolute(
+      manifest,
+      server,
+      useProxy: useProxy,
+      appendLocal: true,
+    );
+    final directDashVideoUrls = <String, String>{};
+    // Older FFmpeg can omit renditions from DASH with absolute BaseURLs.
+    if (!useProxy &&
+        video.hlsUrl == null &&
+        initial.headers?.isNotEmpty != true) {
+      for (final format in video.adaptiveFormats ?? const <AdaptiveFormat>[]) {
+        final quality = format.resolution;
+        final url = Uri.tryParse(format.url);
+        if (quality != null &&
+            quality.isNotEmpty &&
+            format.type.startsWith('video/') &&
+            url != null &&
+            (url.scheme == 'https' || url.scheme == 'http') &&
+            url.host.isNotEmpty &&
+            server.headersForUrl(format.url)?.isNotEmpty != true) {
+          directDashVideoUrls.putIfAbsent(quality, () => format.url);
+        }
+      }
+    }
     return (
-      initial: _absolute(
-        manifest,
-        server,
-        useProxy: useProxy,
-        appendLocal: true,
-      ),
+      initial: initial,
       progressive: const <String, LinuxStream>{},
+      directDashVideoUrls: directDashVideoUrls,
     );
   }
 
@@ -51,6 +74,7 @@ LinuxVideoSources? _resolveVideoSources(
     return (
       initial: progressive[streams.last.qualityLabel]!,
       progressive: progressive,
+      directDashVideoUrls: const <String, String>{},
     );
   }
 

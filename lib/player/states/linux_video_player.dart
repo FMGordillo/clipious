@@ -21,6 +21,7 @@ final _log = Logger('LinuxVideoPlayer');
 class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
   final SettingsCubit settings;
   final Player mkPlayer;
+  late final Future<void> Function(List<String>)? _command;
   late final VideoController videoController = VideoController(mkPlayer);
 
   StreamSubscription? _playingSub;
@@ -46,13 +47,17 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
   LinuxVideoSources? _sources;
   bool _changingQuality = false;
   bool _manualManifestQuality = false;
+  bool _externalVideoSelected = false;
 
   LinuxVideoPlayerCubit(
     super.initialState,
     super.player,
     this.settings, {
     Player? mkPlayer,
+    Future<void> Function(List<String>)? command,
   }) : mkPlayer = mkPlayer ?? Player() {
+    final platform = this.mkPlayer.platform;
+    _command = command ?? (platform is NativePlayer ? platform.command : null);
     _bindStreams();
     playVideo(state.offlineVideo != null, startAt: state.startAt);
   }
@@ -172,6 +177,7 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
     _resumeSubtitle = null;
     _sources = null;
     _changingQuality = false;
+    _externalVideoSelected = false;
     if (player.state.isAudio) {
       return;
     }
@@ -305,16 +311,21 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
   List<String> getVideoTracks() {
     final sources = _sources;
     if (sources == null || _changingQuality) return [];
+    final manifest = _manifestVideoTracks;
     final tracks = sources.progressive.isNotEmpty
         ? sources.progressive.keys.toList()
-        : _manifestVideoTracks.map((track) => '${track.h}p').toList();
+        : {
+            if (manifest.isNotEmpty && _command != null)
+              ...sources.directDashVideoUrls.keys,
+            ...manifest.keys,
+          }.toList();
     return tracks.length > 1 ? tracks : [];
   }
 
-  List<VideoTrack> get _manifestVideoTracks => {
+  Map<String, VideoTrack> get _manifestVideoTracks => {
     for (final track in mkPlayer.state.tracks.video)
-      if ((track.h ?? 0) > 0 && track.image != true) track.h: track,
-  }.values.toList();
+      if ((track.h ?? 0) > 0 && track.image != true) '${track.h}p': track,
+  };
 
   @override
   List<String> getAudioTracks() => [];
@@ -333,9 +344,9 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
         (stream) => stream.url == url,
       );
     }
-    final track = mkPlayer.state.track.video;
-    return _manifestVideoTracks.indexWhere(
-      (candidate) => candidate.h == (track.h ?? mkPlayer.state.videoParams.h),
+    final height = _externalVideoSelected ? null : mkPlayer.state.track.video.h;
+    return getVideoTracks().indexOf(
+      '${height ?? mkPlayer.state.videoParams.h}p',
     );
   }
 
@@ -352,10 +363,20 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
       return;
     }
     final sources = _sources!;
-    final stream = sources.progressive[tracks[index]];
+    final quality = tracks[index];
+    final stream = sources.progressive[quality];
     if (stream == null) {
+      final track = _manifestVideoTracks[quality];
       _manualManifestQuality = true;
-      await mkPlayer.setVideoTrack(_manifestVideoTracks[index]);
+      _externalVideoSelected = track == null;
+      if (track != null) {
+        await mkPlayer.setVideoTrack(track);
+      } else {
+        final url = sources.directDashVideoUrls[quality];
+        if (url != null) {
+          await _command?.call(['video-add', url, 'select', quality]);
+        }
+      }
       return;
     }
 
