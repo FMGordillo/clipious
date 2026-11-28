@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:auto_route/auto_route.dart';
 import 'package:clipious/router.dart';
 import 'package:clipious/utils.dart';
@@ -33,7 +35,23 @@ class TvVideoItem extends StatefulWidget {
 }
 
 class _TvVideoItemState extends State<TvVideoItem> {
-  DateTime? _selectPressedAt;
+  final _holdingSelect = ValueNotifier(false);
+  PhysicalKeyboardKey? _selectKey;
+  Timer? _holdTimer;
+
+  void _clearSelectPress() {
+    _holdTimer?.cancel();
+    _holdTimer = null;
+    _selectKey = null;
+    _holdingSelect.value = false;
+  }
+
+  @override
+  void dispose() {
+    _holdTimer?.cancel();
+    _holdingSelect.dispose();
+    super.dispose();
+  }
 
   KeyEventResult openVideo(
     BuildContext context,
@@ -44,23 +62,25 @@ class _TvVideoItemState extends State<TvVideoItem> {
     if (!isOk(event.logicalKey, physicalKeyboardKey: event.physicalKey)) {
       return KeyEventResult.ignored;
     }
-    if (event is KeyDownEvent) {
-      _selectPressedAt = DateTime.now();
-      return KeyEventResult.ignored;
-    }
-    if (event is! KeyUpEvent) {
-      return KeyEventResult.ignored;
-    }
-    // Menu opens on release: dialog buttons would otherwise get the key repeats of a held select.
-    final pressedAt = _selectPressedAt;
-    _selectPressedAt = null;
-    if (pressedAt != null &&
-        DateTime.now().difference(pressedAt) >= kLongPressTimeout &&
-        !e.filtered &&
-        !(e.isUpcoming ?? false)) {
-      showMarkWatchedDialog(context, e);
+    final key = event.physicalKey;
+    if (event is KeyDownEvent && _selectKey == null) {
+      _selectKey = key;
+      if (!e.filtered && !(e.isUpcoming ?? false)) {
+        _holdingSelect.value = true;
+        _holdTimer = Timer(kLongPressTimeout, () {
+          _clearSelectPress();
+          if (context.mounted && node.hasPrimaryFocus) {
+            Feedback.forLongPress(context);
+            showMarkWatchedDialog(context, e, key);
+          }
+        });
+      }
       return KeyEventResult.handled;
     }
+    if (event is! KeyUpEvent || key != _selectKey) {
+      return KeyEventResult.handled;
+    }
+    _clearSelectPress();
     if (e.filtered) {
       var cubit = context.read<VideoInListCubit>();
       cubit.showVideoDetails();
@@ -76,9 +96,14 @@ class _TvVideoItemState extends State<TvVideoItem> {
     return KeyEventResult.handled;
   }
 
-  void showMarkWatchedDialog(BuildContext context, Video e) {
+  void showMarkWatchedDialog(
+    BuildContext context,
+    Video e,
+    PhysicalKeyboardKey triggerKey,
+  ) {
     var locals = AppLocalizations.of(context)!;
     var cubit = context.read<VideoInListCubit>();
+    var ignoreHeldSelect = true;
 
     showTvDialog(
       context: context,
@@ -87,6 +112,19 @@ class _TvVideoItemState extends State<TvVideoItem> {
       actions: [
         TvButton(
           autofocus: true,
+          consumeKeyEvent: (event) {
+            if (event.physicalKey != triggerKey || !ignoreHeldSelect) {
+              return false;
+            }
+            if (event is KeyDownEvent) {
+              ignoreHeldSelect = false;
+              return false;
+            }
+            if (event is KeyUpEvent) {
+              ignoreHeldSelect = false;
+            }
+            return true;
+          },
           onPressed: (context) async {
             await service.markVideoWatched(e.videoId);
             cubit.updateProgress();
@@ -122,7 +160,12 @@ class _TvVideoItemState extends State<TvVideoItem> {
           child: Padding(
             padding: const EdgeInsets.only(right: 8.0),
             child: Focus(
-              onFocusChange: widget.onFocusChange,
+              onFocusChange: (focused) {
+                if (!focused && _selectKey != null) {
+                  _clearSelectPress();
+                }
+                widget.onFocusChange?.call(focused);
+              },
               onKeyEvent: (node, event) =>
                   openVideo(context, state.video!, node, event),
               autofocus: widget.autoFocus,
@@ -131,10 +174,14 @@ class _TvVideoItemState extends State<TvVideoItem> {
                   final FocusNode focusNode = Focus.of(ctx);
                   final bool hasFocus = focusNode.hasFocus;
                   return GestureDetector(
-                    child: AnimatedScale(
-                      curve: Curves.easeInOutQuad,
-                      duration: animationDuration ~/ 2,
-                      scale: hasFocus ? 1 : 0.9,
+                    child: ValueListenableBuilder(
+                      valueListenable: _holdingSelect,
+                      builder: (context, holding, child) => AnimatedScale(
+                        curve: Curves.easeInOutQuad,
+                        duration: animationDuration ~/ 2,
+                        scale: hasFocus ? (holding ? 0.97 : 1) : 0.9,
+                        child: child,
+                      ),
                       child: AnimatedContainer(
                         decoration: BoxDecoration(
                           borderRadius: BorderRadius.circular(15),

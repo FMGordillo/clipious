@@ -1,3 +1,4 @@
+import 'package:flutter/gestures.dart' show kLongPressTimeout;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -51,31 +52,55 @@ void main() {
     expect(find.text('Mark as watched'), findsNothing);
   });
 
-  testWidgets('held select press opens the mark-as-watched menu', (
+  testWidgets('held select opens the menu before release without confirming', (
     tester,
   ) async {
     var selected = 0;
     await _pumpItem(tester, () => selected++);
 
     await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
-    // the hold threshold is measured in real time, not fake async time
-    await tester.runAsync(
-      () => Future.delayed(const Duration(milliseconds: 600)),
+    await tester.pump(kLongPressTimeout - const Duration(milliseconds: 1));
+    expect(
+      tester.widget<AnimatedScale>(find.byType(AnimatedScale)).scale,
+      lessThan(1),
     );
-    await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
+    expect(find.text('Mark as watched'), findsNothing);
+
+    await tester.pump(const Duration(milliseconds: 1));
     await tester.pumpAndSettle();
 
     expect(selected, 0);
     expect(find.text('Mark as watched'), findsOneWidget);
+
+    await tester.sendKeyRepeatEvent(LogicalKeyboardKey.select);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
+    await tester.pumpAndSettle();
+
+    expect(db.getVideoProgress(_video.videoId), 0);
+    expect(find.text('Mark as watched'), findsOneWidget);
+  });
+
+  testWidgets('losing focus cancels a pending hold', (tester) async {
+    var selected = 0;
+    await _pumpItem(tester, () => selected++);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
+    FocusManager.instance.primaryFocus!.unfocus();
+    await tester.pump();
+    await tester.pump(kLongPressTimeout);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
+    await tester.pumpAndSettle();
+
+    expect(selected, 0);
+    expect(find.text('Mark as watched'), findsNothing);
   });
 
   testWidgets('confirming the menu marks the video watched', (tester) async {
     await _pumpItem(tester, () {});
 
     await tester.sendKeyDownEvent(LogicalKeyboardKey.select);
-    await tester.runAsync(
-      () => Future.delayed(const Duration(milliseconds: 600)),
-    );
+    await tester.pump(kLongPressTimeout);
+    await tester.pumpAndSettle();
     await tester.sendKeyUpEvent(LogicalKeyboardKey.select);
     await tester.pumpAndSettle();
 
