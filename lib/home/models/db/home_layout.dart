@@ -1,5 +1,4 @@
 import 'package:auto_route/auto_route.dart';
-import 'package:clipious/videos/models/video.dart';
 import 'package:copy_with_extension/copy_with_extension.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -13,7 +12,6 @@ import '../../../main.dart';
 import '../../../playlists/views/components/playlist_list.dart';
 import '../../../settings/states/settings.dart';
 import '../../../utils/models/paginated_list.dart';
-import '../../../videos/models/db/history_video_cache.dart';
 import '../../../videos/views/components/history.dart';
 import '../../../videos/views/components/video_list.dart';
 import '../../views/components/home.dart';
@@ -32,7 +30,7 @@ enum HomeDataSource {
   popular(route: PopularRoute()),
   trending(route: TrendingRoute()),
   subscription(route: SubscriptionRoute()),
-  history(showOn: HomeDataSourceAppearance.phone, route: HistoryRoute()),
+  history(route: HistoryRoute()),
   playlist(route: PlaylistsRoute()),
   downloads(showOn: HomeDataSourceAppearance.phone, route: DownloadsRoute()),
   searchHistory(
@@ -55,7 +53,7 @@ enum HomeDataSource {
 
   static List<HomeDataSource> defaultSettings() {
     return isTv
-        ? [search, subscription, playlist, popular, trending]
+        ? [search, subscription, playlist, history, popular, trending]
         : [home, subscription, playlist, history];
   }
 
@@ -264,25 +262,7 @@ enum HomeDataSource {
                 scrollDirection: small ? Axis.horizontal : Axis.vertical,
                 small: small,
                 animateDownload: true,
-                paginatedVideoList: PageBasedPaginatedList<Video>(
-                  getItemsFunc: (page, maxResults) =>
-                      // we get the data for each video
-                      service
-                          .getUserHistory(page, maxResults)
-                          .then(
-                            (value) => Future.wait(
-                              value
-                                  .map(
-                                    (e) async =>
-                                        (await HistoryVideoCache.fromVideoIdToVideo(
-                                          e,
-                                        )).toVideo(),
-                                  )
-                                  .toList(),
-                            ),
-                          ),
-                  maxResults: 20,
-                ),
+                paginatedVideoList: HistoryVideoList(),
               )
             : const HistoryView(),
       ),
