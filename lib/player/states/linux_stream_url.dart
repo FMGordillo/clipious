@@ -10,14 +10,30 @@ typedef LinuxVideoSources = ({
   Map<String, LinuxStream> progressive,
 });
 
-Future<LinuxVideoSources?> resolveLinuxVideoSources(Video video) async {
+Future<LinuxVideoSources?> resolveLinuxVideoSources(
+  Video video, {
+  required bool useDash,
+}) async {
   final server = await db.getCurrentlySelectedServer();
-  final useProxy = service.useProxy();
+  return _resolveVideoSources(
+    video,
+    server,
+    service.useProxy(),
+    useDash: useDash,
+  );
+}
 
-  if (video.hlsUrl != null) {
+LinuxVideoSources? _resolveVideoSources(
+  Video video,
+  Server server,
+  bool useProxy, {
+  required bool useDash,
+}) {
+  final manifest = video.hlsUrl ?? (useDash ? video.dashUrl : null);
+  if (manifest != null) {
     return (
       initial: _absolute(
-        video.hlsUrl!,
+        manifest,
         server,
         useProxy: useProxy,
         appendLocal: true,
@@ -38,18 +54,6 @@ Future<LinuxVideoSources?> resolveLinuxVideoSources(Video video) async {
     );
   }
 
-  if (video.dashUrl != null) {
-    return (
-      initial: _absolute(
-        video.dashUrl!,
-        server,
-        useProxy: useProxy,
-        appendLocal: true,
-      ),
-      progressive: const <String, LinuxStream>{},
-    );
-  }
-
   return null;
 }
 
@@ -64,8 +68,13 @@ Future<LinuxStream?> resolveLinuxAudioUrl(Video video) async {
     return _resolveFormat(audio.url, server, useProxy);
   }
 
-  // Fall back to progressive muxed stream (includes audio).
-  return (await resolveLinuxVideoSources(video))?.initial;
+  // Preserve the HLS, progressive, then DASH fallback for audio.
+  return _resolveVideoSources(
+    video,
+    server,
+    useProxy,
+    useDash: video.formatStreams?.isNotEmpty != true,
+  )?.initial;
 }
 
 LinuxStream _resolveFormat(String url, Server server, bool useProxy) {

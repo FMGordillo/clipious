@@ -196,7 +196,10 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
       }
     }
 
-    final sources = await resolveLinuxVideoSources(video);
+    final sources = await resolveLinuxVideoSources(
+      video,
+      useDash: settings.state.useDash,
+    );
     if (isClosed || subtitleRequest != _subtitleRequest) return;
     if (sources == null) {
       player.setEvent(const MediaEvent(state: MediaState.error));
