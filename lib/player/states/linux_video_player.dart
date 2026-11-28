@@ -21,6 +21,7 @@ final _log = Logger('LinuxVideoPlayer');
 class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
   final SettingsCubit settings;
   final Player mkPlayer;
+  late final Future<void> Function(List<String>)? _command;
   late final VideoController videoController = VideoController(mkPlayer);
 
   StreamSubscription? _playingSub;
@@ -46,13 +47,21 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
   LinuxVideoSources? _sources;
   bool _changingQuality = false;
   bool _manualManifestQuality = false;
+  bool _externalVideoSelected = false;
+  String? _initialDashCodec;
+  int? _qualitySwitchHeight;
+  Timer? _qualitySwitchTimeout;
+  bool _qualitySwitchDecodeError = false;
 
   LinuxVideoPlayerCubit(
     super.initialState,
     super.player,
     this.settings, {
     Player? mkPlayer,
+    Future<void> Function(List<String>)? command,
   }) : mkPlayer = mkPlayer ?? Player() {
+    final platform = this.mkPlayer.platform;
+    _command = command ?? (platform is NativePlayer ? platform.command : null);
     _bindStreams();
     playVideo(state.offlineVideo != null, startAt: state.startAt);
   }
@@ -78,6 +87,11 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
       }
     });
     _positionSub = mkPlayer.stream.position.listen((pos) {
+      if (_qualitySwitchHeight != null &&
+          pos > _position &&
+          _qualitySwitchHeight == mkPlayer.state.videoParams.h) {
+        _clearQualitySwitch();
+      }
       _position = pos;
       EasyThrottle.throttle(
         'linux-video-progress',
@@ -119,6 +133,10 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
     });
     _errorSub = mkPlayer.stream.error.listen((err) {
       _log.severe('media_kit error: $err');
+      if (_qualitySwitchHeight != null && err == 'Could not open codec.') {
+        _qualitySwitchDecodeError = true;
+        return;
+      }
       player.setEvent(const MediaEvent(state: MediaState.error));
     });
     _widthSub = mkPlayer.stream.width.listen((_) => _updateAspect());
@@ -129,6 +147,9 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
     final w = mkPlayer.state.width;
     final h = mkPlayer.state.height;
     if (w != null && h != null && w > 0 && h > 0) {
+      if (!_playing && h == _qualitySwitchHeight) {
+        _clearQualitySwitch();
+      }
       _restoreSubtitle();
       _aspectRatio = w / h;
       player.setEvent(
@@ -141,6 +162,12 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
     }
   }
 
+  void _clearQualitySwitch() {
+    _qualitySwitchTimeout?.cancel();
+    _qualitySwitchHeight = null;
+    _qualitySwitchDecodeError = false;
+  }
+
   @override
   Future<void> close() async {
     disposeControllers();
@@ -149,6 +176,7 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
 
   @override
   void disposeControllers() {
+    _clearQualitySwitch();
     _subtitleRequest++;
     _sources = null;
     WakelockPlus.disable();
@@ -172,6 +200,9 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
     _resumeSubtitle = null;
     _sources = null;
     _changingQuality = false;
+    _externalVideoSelected = false;
+    _initialDashCodec = null;
+    _clearQualitySwitch();
     if (player.state.isAudio) {
       return;
     }
@@ -305,16 +336,21 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
   List<String> getVideoTracks() {
     final sources = _sources;
     if (sources == null || _changingQuality) return [];
+    final manifest = _manifestVideoTracks;
     final tracks = sources.progressive.isNotEmpty
         ? sources.progressive.keys.toList()
-        : _manifestVideoTracks.map((track) => '${track.h}p').toList();
+        : {
+            if (manifest.isNotEmpty && _command != null)
+              ...sources.directDashVideoUrls.keys,
+            ...manifest.keys,
+          }.toList();
     return tracks.length > 1 ? tracks : [];
   }
 
-  List<VideoTrack> get _manifestVideoTracks => {
+  Map<String, VideoTrack> get _manifestVideoTracks => {
     for (final track in mkPlayer.state.tracks.video)
-      if ((track.h ?? 0) > 0 && track.image != true) track.h: track,
-  }.values.toList();
+      if ((track.h ?? 0) > 0 && track.image != true) '${track.h}p': track,
+  };
 
   @override
   List<String> getAudioTracks() => [];
@@ -333,9 +369,9 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
         (stream) => stream.url == url,
       );
     }
-    final track = mkPlayer.state.track.video;
-    return _manifestVideoTracks.indexWhere(
-      (candidate) => candidate.h == (track.h ?? mkPlayer.state.videoParams.h),
+    final height = _externalVideoSelected ? null : mkPlayer.state.track.video.h;
+    return getVideoTracks().indexOf(
+      '${height ?? mkPlayer.state.videoParams.h}p',
     );
   }
 
@@ -352,10 +388,43 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
       return;
     }
     final sources = _sources!;
-    final stream = sources.progressive[tracks[index]];
+    final quality = tracks[index];
+    final stream = sources.progressive[quality];
     if (stream == null) {
+      final track = _manifestVideoTracks[quality];
+      final variants = sources.directDashVideoUrls[quality];
+      if (sources.directDashVideoUrls.isNotEmpty && _initialDashCodec == null) {
+        final initialHeight = mkPlayer.state.videoParams.h;
+        _initialDashCodec = mkPlayer.state.tracks.video
+            .where((track) => track.h == initialHeight && track.image != true)
+            .firstOrNull
+            ?.codec;
+      }
+      final codec = _initialDashCodec;
+      final url =
+          (codec == null ? null : variants?[codec]) ??
+          variants?.values.firstOrNull;
+      if (track == null && url == null) return;
+      _clearQualitySwitch();
+      _qualitySwitchHeight =
+          track?.h ?? int.tryParse(quality.replaceFirst(RegExp(r'p$'), ''));
+      if (_qualitySwitchHeight != null) {
+        // mpv can log a failed decoder attempt before falling back successfully.
+        _qualitySwitchTimeout = Timer(const Duration(seconds: 5), () {
+          final failed = _qualitySwitchDecodeError;
+          _clearQualitySwitch();
+          if (failed) {
+            player.setEvent(const MediaEvent(state: MediaState.error));
+          }
+        });
+      }
       _manualManifestQuality = true;
-      await mkPlayer.setVideoTrack(_manifestVideoTracks[index]);
+      _externalVideoSelected = track == null;
+      if (track != null) {
+        await mkPlayer.setVideoTrack(track);
+      } else if (url != null) {
+        await _command?.call(['video-add', url, 'select', quality]);
+      }
       return;
     }
 
