@@ -244,6 +244,10 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
       await mkPlayer.setVideoTrack(VideoTrack.auto());
       if (isClosed || subtitleRequest != _subtitleRequest) return;
     }
+    if (mkPlayer.state.track.audio != AudioTrack.auto()) {
+      await mkPlayer.setAudioTrack(AudioTrack.auto());
+      if (isClosed || subtitleRequest != _subtitleRequest) return;
+    }
     await mkPlayer.open(
       Media(stream.url, httpHeaders: stream.headers),
       play: true,
@@ -352,8 +356,40 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
       if ((track.h ?? 0) > 0 && track.image != true) '${track.h}p': track,
   };
 
+  List<({String label, AudioTrack track})> get _audioTracks {
+    if (_sources == null || _changingQuality) return [];
+    final byLanguage = <String, ({String label, AudioTrack track})>{};
+    for (final track in mkPlayer.state.tracks.audio) {
+      if (track == AudioTrack.auto() || track == AudioTrack.no()) continue;
+      final lang = track.language?.trim().toLowerCase();
+      final language = lang == null || lang.isEmpty || lang == 'und'
+          ? null
+          : lang;
+      final title = track.title?.replaceFirst(RegExp(r' \[\d+k\]$'), '').trim();
+      final label =
+          title == null ||
+              title.isEmpty ||
+              title.toLowerCase().startsWith('unknown')
+          ? null
+          : title;
+      final key = language ?? label?.toLowerCase();
+      if (key == null) continue;
+      byLanguage.putIfAbsent(
+        key,
+        () => (
+          label: label == null
+              ? language!
+              : (language == null ? label : '$label - $language'),
+          track: track,
+        ),
+      );
+    }
+    return byLanguage.length > 1 ? byLanguage.values.toList() : [];
+  }
+
   @override
-  List<String> getAudioTracks() => [];
+  List<String> getAudioTracks() =>
+      _audioTracks.map((entry) => entry.label).toList();
 
   @override
   List<String> getSubtitles() =>
@@ -376,7 +412,9 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
   }
 
   @override
-  int selectedAudioTrack() => -1;
+  int selectedAudioTrack() => _audioTracks.indexWhere(
+    (entry) => entry.track == mkPlayer.state.track.audio,
+  );
 
   @override
   int selectedSubtitle() => _selectedSubtitle;
@@ -447,7 +485,13 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
   }
 
   @override
-  void selectAudioTrack(int index) {}
+  Future<void> selectAudioTrack(int index) async {
+    final tracks = _audioTracks;
+    if (index < 0 || index >= tracks.length) return;
+    final entry = tracks[index];
+    await mkPlayer.setAudioTrack(entry.track);
+    _log.fine('Selected audio track: ${entry.label}');
+  }
 
   @override
   Future<void> selectSubtitle(int index) => _setSubtitle(index, remember: true);
