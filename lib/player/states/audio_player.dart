@@ -3,6 +3,7 @@ import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:clipious/downloads/models/downloaded_video.dart';
 import 'package:clipious/globals.dart';
 import 'package:clipious/player/models/dash_audio_track.dart';
+import 'package:clipious/player/models/track_labels.dart';
 import 'package:clipious/player/states/interfaces/media_player.dart';
 import 'package:clipious/settings/models/db/server.dart';
 import 'package:clipious/videos/models/video.dart';
@@ -300,7 +301,9 @@ class AudioPlayerCubit extends MediaPlayerCubit<AudioPlayerState> {
   @override
   List<String> getAudioTracks() {
     if (!hasSelectableAudioLanguages(_audioTracks)) return [];
-    return _audioTracks.map((t) => t.label).toList();
+    return _audioTracks
+        .map((t) => audioTrackLabel(null, t.lang, manifestLabel: t.label))
+        .toList();
   }
 
   @override
@@ -409,17 +412,11 @@ class AudioPlayerCubit extends MediaPlayerCubit<AudioPlayerState> {
       dashUrl = '${server.url}$dashUrl';
     }
 
-    try {
-      final response = await service.httpClient.get(
-        Uri.parse(dashUrl),
-        headers: server.headersForUrl(dashUrl),
-      );
-      if (response.statusCode != 200) return [];
-      return parseDashAudioTracks(response.body);
-    } catch (e, st) {
-      log.warning('Failed to load DASH audio tracks', e, st);
-      return [];
-    }
+    return loadDashAudioTracks(
+      service.httpClient,
+      dashUrl,
+      headers: server.headersForUrl(dashUrl),
+    );
   }
 
   @override

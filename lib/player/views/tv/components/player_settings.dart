@@ -27,19 +27,21 @@ class TvPlayerSettings extends StatelessWidget {
             )
             .toList();
       case Tabs.audio:
-        return cubit.audioTrackNames
+        return cubit.audioTrackNames.indexed
             .map(
-              (e) => TvSettingButton(
-                label: e,
-                onPressed: cubit.changeChangeAudioTrack,
+              (entry) => TvSettingButton(
+                label: entry.$2,
+                onPressed: (_) => cubit.changeAudioTrack(entry.$1),
               ),
             )
             .toList();
       case Tabs.captions:
-        return cubit.availableCaptions
+        return cubit.availableCaptions.indexed
             .map(
-              (e) =>
-                  TvSettingButton(label: e, onPressed: cubit.changeSubtitles),
+              (entry) => TvSettingButton(
+                label: entry.$2,
+                onPressed: (_) => cubit.changeSubtitles(entry.$1),
+              ),
             )
             .toList();
       case Tabs.playbackSpeed:

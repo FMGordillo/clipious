@@ -1,3 +1,40 @@
+import 'package:http/http.dart';
+import 'package:logging/logging.dart';
+
+import 'track_labels.dart';
+
+final _log = Logger('DashAudioTrack');
+
+Future<List<DashAudioTrack>> loadDashAudioTracks(
+  Client client,
+  String url, {
+  Map<String, String>? headers,
+}) async {
+  try {
+    final response = await client.get(Uri.parse(url), headers: headers);
+    if (response.statusCode == 200) return parseDashAudioTracks(response.body);
+  } on Exception catch (error) {
+    _log.fine('Failed to load DASH audio metadata: ${error.runtimeType}');
+  }
+  return [];
+}
+
+Future<Map<String, String>> loadDashAudioLabels(
+  Client client,
+  String url, {
+  Map<String, String>? headers,
+}) async {
+  return {
+    for (final track in await loadDashAudioTracks(
+      client,
+      url,
+      headers: headers,
+    ))
+      if (audioTrackName(track.lang) != null && isOriginalAudio(track.label))
+        track.lang.toLowerCase(): track.label,
+  };
+}
+
 /// One selectable audio language from an Invidious DASH manifest.
 class DashAudioTrack {
   final String label;
@@ -51,7 +88,7 @@ final _baseUrl = RegExp(
   caseSensitive: false,
 );
 final _roleMain = RegExp(r'value="main"', caseSensitive: false);
-final _bitrateSuffix = RegExp(r' \[\d+k\]$', caseSensitive: false);
+final _label = RegExp(r'<Label\b[^>]*>\s*([^<]+?)\s*</Label>');
 
 /// Parses audio AdaptationSets, keeps best bitrate per language, default first.
 List<DashAudioTrack> parseDashAudioTracks(String manifest) {
@@ -69,7 +106,12 @@ List<DashAudioTrack> parseDashAudioTracks(String manifest) {
     final lang = attrs['lang'] ?? 'und';
     raw.add(
       DashAudioTrack(
-        label: _displayLabel(attrs['label'], lang),
+        label:
+            audioTrackName(
+              attrs['label'] ?? _label.firstMatch(body)?.group(1),
+            ) ??
+            audioTrackName(lang) ??
+            'Unknown',
         lang: lang,
         url: url,
         itag: _representationId.firstMatch(body)?.group(1),
@@ -89,7 +131,10 @@ List<DashAudioTrack> parseDashAudioTracks(String manifest) {
   final tracks = byKey.values.map((group) {
     group.sort((a, b) => b.bandwidth.compareTo(a.bandwidth));
     final best = group.first;
-    return best.copyWith(isDefault: group.any((t) => t.isDefault));
+    return best.copyWith(
+      label: group.where((t) => isOriginalAudio(t.label)).firstOrNull?.label,
+      isDefault: group.any((t) => t.isDefault),
+    );
   }).toList();
 
   tracks.sort((a, b) {
@@ -109,12 +154,6 @@ bool hasSelectableAudioLanguages(List<DashAudioTrack> tracks) {
       .where((l) => l != 'unknown' && l.isNotEmpty)
       .toSet();
   return labels.length > 1;
-}
-
-String _displayLabel(String? rawLabel, String lang) {
-  var label = (rawLabel ?? 'Unknown').replaceFirst(_bitrateSuffix, '');
-  if (label.toLowerCase() == 'unknown' && lang != 'und') return lang;
-  return label;
 }
 
 Map<String, String> _parseAttrs(String attrs) {
