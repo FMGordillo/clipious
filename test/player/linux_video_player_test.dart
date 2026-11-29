@@ -46,6 +46,7 @@ class _PlatformPlayer extends PlatformPlayer {
   static const sd = VideoTrack('2', null, null, h: 360);
   bool openedPlaying = false;
   List<VideoTrack> manifestTracks = [hd, sd];
+  List<AudioTrack> manifestAudio = [];
   List<String>? lastCommand;
 
   @override
@@ -63,6 +64,11 @@ class _PlatformPlayer extends PlatformPlayer {
           VideoTrack.auto(),
           VideoTrack.no(),
           if (manifest) ...manifestTracks,
+        ],
+        audio: [
+          AudioTrack.auto(),
+          AudioTrack.no(),
+          if (manifest) ...manifestAudio,
         ],
       ),
       videoParams: manifest ? const VideoParams(h: 720) : null,
@@ -84,6 +90,11 @@ class _PlatformPlayer extends PlatformPlayer {
   @override
   Future<void> setVideoTrack(VideoTrack track) async {
     state = state.copyWith(track: state.track.copyWith(video: track));
+  }
+
+  @override
+  Future<void> setAudioTrack(AudioTrack track) async {
+    state = state.copyWith(track: state.track.copyWith(audio: track));
   }
 
   @override
@@ -203,6 +214,61 @@ void main() {
     await cubit.selectSubtitle(1);
     expect(cubit.selectedSubtitle(), 1);
     expect(settings.state.lastSubtitles, 'Français');
+  });
+
+  test('Linux switches DASH audio languages without reopening video', () async {
+    db = await SembastSqfDb.createInMemory();
+    addTearDown(() async => await db.close());
+    await db.upsertServer(const Server(url: 'https://invidious.example'));
+    final originalWakelock = wakelockPlusPlatformInstance;
+    wakelockPlusPlatformInstance = FakeWakelock();
+    addTearDown(() => wakelockPlusPlatformInstance = originalWakelock);
+    final app = TestAppCubit(AppState(0, null, HomeLayout()));
+    addTearDown(app.close);
+    await app.initState();
+    final settings = TestSettingsCubit(SettingsState.init(), app);
+    addTearDown(settings.close);
+    final player = SilentPlayerCubit(
+      PlayerState(playQueue: ListQueue()),
+      settings,
+    );
+    addTearDown(player.close);
+    const english = AudioTrack('4', 'English [128k]', 'en');
+    const spanish = AudioTrack('9', null, 'es');
+    final platform = _PlatformPlayer()
+      ..manifestAudio = [english, const AudioTrack('7', null, 'en'), spanish];
+    final mkPlayer = Player(platformPlayer: platform);
+    final cubit = LinuxVideoPlayerCubit(
+      VideoPlayerState(
+        colors: const ColorScheme.light(),
+        overFlowTextColor: Colors.white,
+        key: GlobalKey(),
+      ),
+      player,
+      settings,
+      mkPlayer: mkPlayer,
+    );
+    addTearDown(cubit.close);
+
+    const video = Video(videoId: 'video', dashUrl: '/index.mpd');
+    cubit.switchVideo(video);
+    await Future<void>.delayed(Duration.zero);
+    expect(cubit.getAudioTracks(), ['English - en', 'es']);
+    final media = mkPlayer.state.playlist.medias.single;
+
+    await cubit.selectAudioTrack(2);
+    expect(mkPlayer.state.track.audio, AudioTrack.auto());
+    await cubit.selectAudioTrack(1);
+    expect(mkPlayer.state.track.audio, spanish);
+    expect(cubit.selectedAudioTrack(), 1);
+    expect(mkPlayer.state.playlist.medias.single, same(media));
+
+    platform.manifestAudio = [english];
+    cubit.switchVideo(video.copyWith(videoId: 'next'));
+    await Future<void>.delayed(Duration.zero);
+    expect(mkPlayer.state.track.audio, AudioTrack.auto());
+    expect(cubit.getAudioTracks(), isEmpty);
+    expect(cubit.selectedAudioTrack(), -1);
   });
 
   test('Linux switches progressive and manifest video quality', () async {
