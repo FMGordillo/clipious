@@ -3,7 +3,9 @@ import 'dart:convert';
 
 import 'package:clipious/downloads/models/downloaded_video.dart';
 import 'package:clipious/globals.dart';
+import 'package:clipious/player/models/dash_audio_track.dart';
 import 'package:clipious/player/models/media_event.dart';
+import 'package:clipious/player/models/track_labels.dart';
 import 'package:clipious/player/states/interfaces/media_player.dart';
 import 'package:clipious/player/states/linux_stream_url.dart';
 import 'package:clipious/player/states/video_player.dart';
@@ -45,6 +47,7 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
   int _subtitleRequest = 0;
   int? _resumeSubtitle;
   LinuxVideoSources? _sources;
+  Map<String, String> _dashAudioLabels = {};
   bool _changingQuality = false;
   bool _manualManifestQuality = false;
   bool _externalVideoSelected = false;
@@ -199,6 +202,7 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
     _selectedSubtitle = -1;
     _resumeSubtitle = null;
     _sources = null;
+    _dashAudioLabels = {};
     _changingQuality = false;
     _externalVideoSelected = false;
     _initialDashCodec = null;
@@ -237,6 +241,14 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
       return;
     }
     final stream = sources.initial;
+    final audioLabels =
+        video.hlsUrl == null && settings.state.useDash && video.dashUrl != null
+        ? loadDashAudioLabels(
+            service.httpClient,
+            stream.url,
+            headers: stream.headers,
+          )
+        : null;
 
     _log.info('Playing ${stream.url}');
     if (_manualManifestQuality) {
@@ -264,6 +276,10 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
     _sources = sources;
     _captions = video.captions;
     _restoreSubtitle();
+    if (audioLabels != null) {
+      final labels = await audioLabels;
+      if (identical(sources, _sources)) _dashAudioLabels = labels;
+    }
   }
 
   void _restoreSubtitle() {
@@ -274,12 +290,16 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
       return;
     }
     _selectedSubtitle = 0;
+    final lastSubtitle = settings.state.lastSubtitles;
+    final remembered = _captions.indexWhere(
+      (c) => captionTrackLabel(c.label, c.url) == lastSubtitle,
+    );
     final index =
         _resumeSubtitle ??
         (settings.state.rememberSubtitles
-            ? _captions.indexWhere(
-                    (c) => c.label == settings.state.lastSubtitles,
-                  ) +
+            ? (remembered >= 0
+                      ? remembered
+                      : _captions.indexWhere((c) => c.label == lastSubtitle)) +
                   1
             : 0);
     _resumeSubtitle = null;
@@ -361,25 +381,17 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
     final byLanguage = <String, ({String label, AudioTrack track})>{};
     for (final track in mkPlayer.state.tracks.audio) {
       if (track == AudioTrack.auto() || track == AudioTrack.no()) continue;
-      final lang = track.language?.trim().toLowerCase();
-      final language = lang == null || lang.isEmpty || lang == 'und'
-          ? null
-          : lang;
-      final title = track.title?.replaceFirst(RegExp(r' \[\d+k\]$'), '').trim();
-      final label =
-          title == null ||
-              title.isEmpty ||
-              title.toLowerCase().startsWith('unknown')
-          ? null
-          : title;
-      final key = language ?? label?.toLowerCase();
+      final language = audioTrackName(track.language)?.toLowerCase();
+      final key = language ?? audioTrackName(track.title)?.toLowerCase();
       if (key == null) continue;
       byLanguage.putIfAbsent(
         key,
         () => (
-          label: label == null
-              ? language!
-              : (language == null ? label : '$label - $language'),
+          label: audioTrackLabel(
+            track.title,
+            track.language,
+            manifestLabel: _dashAudioLabels[language],
+          ),
           track: track,
         ),
       );
@@ -392,8 +404,9 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
       _audioTracks.map((entry) => entry.label).toList();
 
   @override
-  List<String> getSubtitles() =>
-      _selectedSubtitle == -1 ? [] : ['Off', ..._captions.map((c) => c.label)];
+  List<String> getSubtitles() => _selectedSubtitle == -1
+      ? []
+      : ['Off', ..._captions.map((c) => captionTrackLabel(c.label, c.url))];
 
   @override
   int selectedVideoTrack() {
@@ -529,7 +542,9 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
       if (request != _subtitleRequest) return;
       _selectedSubtitle = index;
       if (remember) {
-        await settings.setLastSubtitle(caption?.label ?? '');
+        await settings.setLastSubtitle(
+          caption == null ? '' : captionTrackLabel(caption.label, caption.url),
+        );
       }
     } on Exception {
       _log.warning('Could not load subtitle track');

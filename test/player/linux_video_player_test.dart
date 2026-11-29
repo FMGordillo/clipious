@@ -195,7 +195,11 @@ void main() {
     final video = Video(
       videoId: 'video',
       hlsUrl: 'https://cdn.example/video.m3u8',
-      captions: [Caption('Français', 'fr', route)],
+      captions: [
+        Caption('Français', 'fr', route),
+        Caption('Français', 'fr', '$route&kind=asr'),
+        Caption('Français', 'fr', '$route&tlang=fr'),
+      ],
     );
     final restored = mkPlayer.stream.track.firstWhere((t) => t.subtitle.data);
     cubit.switchVideo(video);
@@ -203,7 +207,12 @@ void main() {
     await Future<void>.delayed(Duration.zero);
     expect(requests.single.url.toString(), 'https://invidious.example$route');
     expect(requests.single.headers['authorization'], 'Basic test');
-    expect(cubit.getSubtitles(), ['Off', 'Français']);
+    expect(cubit.getSubtitles(), [
+      'Off',
+      'Français',
+      'Français (auto-generated)',
+      'Français (translated)',
+    ]);
     expect(cubit.selectedSubtitle(), 1);
 
     await cubit.selectSubtitle(0);
@@ -217,6 +226,19 @@ void main() {
   });
 
   test('Linux switches DASH audio languages without reopening video', () async {
+    final originalService = service;
+    final client = MockClient(
+      (request) async => Response('''
+<MPD><Period><AdaptationSet mimeType="audio/mp4" lang="en">
+<Label>English original</Label><BaseURL>english.mp4</BaseURL>
+</AdaptationSet></Period></MPD>
+''', 200),
+    );
+    service = _CaptionService(client);
+    addTearDown(() {
+      client.close();
+      service = originalService;
+    });
     db = await SembastSqfDb.createInMemory();
     addTearDown(() async => await db.close());
     await db.upsertServer(const Server(url: 'https://invidious.example'));
@@ -253,7 +275,7 @@ void main() {
     const video = Video(videoId: 'video', dashUrl: '/index.mpd');
     cubit.switchVideo(video);
     await Future<void>.delayed(Duration.zero);
-    expect(cubit.getAudioTracks(), ['English - en', 'es']);
+    expect(cubit.getAudioTracks(), ['English (original)', 'es']);
     final media = mkPlayer.state.playlist.medias.single;
 
     await cubit.selectAudioTrack(2);

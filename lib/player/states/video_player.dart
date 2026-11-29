@@ -1,3 +1,7 @@
+import 'dart:async';
+
+import 'package:clipious/player/models/dash_audio_track.dart';
+import 'package:clipious/player/models/track_labels.dart';
 import 'package:clipious/videos/models/ided_video.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:flutter/material.dart';
@@ -42,6 +46,8 @@ class _SubtitleConfiguration extends BetterPlayerSubtitlesConfiguration {
 }
 
 class VideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
+  Map<String, String> _dashAudioLabels = {};
+  int _audioLabelsRequest = 0;
   BetterPlayerController? videoController;
   final SettingsCubit settings;
 
@@ -62,6 +68,7 @@ class VideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
 
   @override
   disposeControllers() {
+    _audioLabelsRequest++;
     WakelockPlus.disable();
     log.fine("Disposing video controller");
     var state = this.state.copyWith();
@@ -226,7 +233,9 @@ class VideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
             }
           }
         }
-        settings.setLastSubtitle(source?.name ?? '');
+        settings.setLastSubtitle(
+          source == null ? '' : _subtitleToString(source),
+        );
         break;
       case BetterPlayerEventType.setSpeed:
         if (event.parameters?.containsKey("speed") ?? false) {
@@ -315,6 +324,8 @@ class VideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
     if (player.state.isAudio) {
       return;
     }
+    final audioLabelsRequest = ++_audioLabelsRequest;
+    _dashAudioLabels = {};
     var newState = state.copyWith();
 
     // only used if the player is currently close because it is onReady that will actually play the video
@@ -402,6 +413,21 @@ class VideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
             ? BetterPlayerVideoFormat.dash
             : BetterPlayerVideoFormat.other;
 
+        if (format == BetterPlayerVideoFormat.dash &&
+            newState.video!.dashUrl != null) {
+          unawaited(
+            loadDashAudioLabels(
+              service.httpClient,
+              videoUrl,
+              headers: server.headersForUrl(videoUrl),
+            ).then((labels) {
+              if (!isClosed && audioLabelsRequest == _audioLabelsRequest) {
+                _dashAudioLabels = labels;
+              }
+            }),
+          );
+        }
+
         if (format == BetterPlayerVideoFormat.other) {
           for (var value in (newState.video!.formatStreams ?? [])) {
             resolutions[value.qualityLabel] = value.url;
@@ -412,6 +438,12 @@ class VideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
         if (settings.state.rememberSubtitles) {
           lastSubtitle = settings.state.lastSubtitles;
         }
+        final captions = newState.video!.captions;
+        final remembered =
+            captions.firstWhereOrNull(
+              (c) => captionTrackLabel(c.label, c.url) == lastSubtitle,
+            ) ??
+            captions.firstWhereOrNull((c) => c.label == lastSubtitle);
 
         betterPlayerDataSource = BetterPlayerDataSource(
           BetterPlayerDataSourceType.network,
@@ -426,7 +458,7 @@ class VideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
                   urls: ['$baseUrl${s.url}'],
                   headers: server.headersForUrl('$baseUrl${s.url}'),
                   name: s.label,
-                  selectedByDefault: s.label == lastSubtitle,
+                  selectedByDefault: identical(s, remembered),
                 ),
               )
               .toList(),
@@ -550,18 +582,12 @@ class VideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
     return '${track?.height}p - ${prettyBytes((track?.bitrate ?? 0).toDouble(), bits: true)}/s';
   }
 
-  String _audioTrackToString(BetterPlayerAsmsAudioTrack? track) {
-    final label = track?.label;
-    final language = track?.language;
-    if (label != null &&
-        label.isNotEmpty &&
-        !label.toLowerCase().startsWith('unknown')) {
-      return language != null && language != 'und'
-          ? '$label - $language'
-          : label;
-    }
-    return language ?? label ?? 'Audio';
-  }
+  String _audioTrackToString(BetterPlayerAsmsAudioTrack track) =>
+      audioTrackLabel(
+        track.label,
+        track.language,
+        manifestLabel: _dashAudioLabels[track.language?.toLowerCase()],
+      );
 
   /// Invidious emits one AdaptationSet per bitrate (fake quality menu). Collapse
   /// to one entry per language so the Audio picker is usable.
@@ -569,28 +595,17 @@ class VideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
     final raw = videoController?.betterPlayerAsmsAudioTracks ?? [];
     final byKey = <String, BetterPlayerAsmsAudioTrack>{};
     for (final track in raw) {
-      final key = (track.language != null && track.language != 'und')
-          ? track.language!
-          : (track.label ?? '${track.id}');
+      final key =
+          audioTrackName(track.language)?.toLowerCase() ??
+          audioTrackName(track.label)?.toLowerCase();
+      if (key == null) continue;
       byKey.putIfAbsent(key, () => track);
     }
-    final unique = byKey.values.toList();
-    if (unique.length <= 1) return [];
-    final realLangs = unique
-        .map((t) => t.language)
-        .whereType<String>()
-        .where((l) => l != 'und')
-        .toSet();
-    final realLabels = unique
-        .map((t) => t.label?.toLowerCase() ?? '')
-        .where((l) => l.isNotEmpty && !l.startsWith('unknown'))
-        .toSet();
-    if (realLangs.length <= 1 && realLabels.length <= 1) return [];
-    return unique;
+    return byKey.length > 1 ? byKey.values.toList() : [];
   }
 
   String _subtitleToString(BetterPlayerSubtitlesSource? source) {
-    return '${source?.name}';
+    return captionTrackLabel('${source?.name}', source?.urls?.firstOrNull);
   }
 
   @override
@@ -637,15 +652,10 @@ class VideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
 
   @override
   int selectedAudioTrack() {
-    if (state.video != null && settings.state.useDash) {
-      final tracks = getAudioTracks();
-      final track = _audioTrackToString(
-        videoController?.betterPlayerAsmsAudioTrack,
-      );
-      log.fine("Current audio track: $track");
-      return tracks.indexOf(track);
-    }
-    return -1;
+    final selected = videoController?.betterPlayerAsmsAudioTrack;
+    return selected == null || state.video == null || !settings.state.useDash
+        ? -1
+        : getAudioTracks().indexOf(_audioTrackToString(selected));
   }
 
   @override
@@ -660,10 +670,11 @@ class VideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
 
   @override
   int selectedSubtitle() {
-    var tracks = getSubtitles();
-    var track = _subtitleToString(videoController?.betterPlayerSubtitlesSource);
-    log.fine("Current subtitle track: $track");
-    return tracks.indexOf(track);
+    final controller = videoController;
+    final selected = controller?.betterPlayerSubtitlesSource;
+    return selected == null || state.video == null
+        ? -1
+        : controller!.betterPlayerSubtitlesSourceList.indexOf(selected);
   }
 
   @override
@@ -677,11 +688,14 @@ class VideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
   }
 
   @override
-  selectSubtitle(int index) {
-    var sub = videoController?.betterPlayerSubtitlesSourceList[index];
-    if (sub != null) {
-      videoController?.setupSubtitleSource(sub, sourceInitialize: true);
-    }
+  selectSubtitle(int index, {bool sourceInitialize = true}) {
+    final controller = videoController;
+    final sources = controller?.betterPlayerSubtitlesSourceList ?? [];
+    if (index < 0 || index >= sources.length) return;
+    controller?.setupSubtitleSource(
+      sources[index],
+      sourceInitialize: sourceInitialize,
+    );
   }
 
   @override

@@ -71,6 +71,35 @@ void main() {
     expect(hasSelectableAudioLanguages(tracks), true);
   });
 
+  test(
+    'reads companion Label elements without calling a default dub original',
+    () {
+      final tracks = parseDashAudioTracks('''
+<MPD><Period>
+ <AdaptationSet mimeType="audio/mp4" lang="en-US">
+  <Label id="0">English (US) original</Label>
+  <Role value="main"/>
+  <Representation id="140" bandwidth="64000"><BaseURL>en</BaseURL></Representation>
+ </AdaptationSet>
+ <AdaptationSet mimeType="audio/mp4" lang="en-US" label="English (US)">
+  <Representation id="249" bandwidth="128000"><BaseURL>en-high</BaseURL></Representation>
+ </AdaptationSet>
+ <AdaptationSet mimeType="audio/mp4" lang="es">
+  <Label id="1">Spanish</Label>
+  <Role value="main"/><Role value="dub"/>
+  <Representation id="140" bandwidth="128000"><BaseURL>es</BaseURL></Representation>
+ </AdaptationSet>
+</Period></MPD>
+''');
+
+      expect(tracks.map((track) => track.label), [
+        'English (US) original',
+        'Spanish',
+      ]);
+      expect(tracks.first.itag, '249');
+    },
+  );
+
   test('Unknown bitrate stubs collapse and are not selectable', () {
     final tracks = parseDashAudioTracks(_unknownOnly);
 

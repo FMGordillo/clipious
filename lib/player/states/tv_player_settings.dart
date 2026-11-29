@@ -46,11 +46,7 @@ class TvPlayerSettingsCubit extends Cubit<TvPlayerSettingsState> {
   List<String> get audioTrackNames =>
       settings.state.useDash ? player.getAudioTracks() : [];
 
-  List<String> get availableCaptions =>
-      player.videoController?.betterPlayerSubtitlesSourceList
-          .map((e) => '${e.name}')
-          .toList() ??
-      [];
+  List<String> get availableCaptions => player.getSubtitles();
 
   BetterPlayerController? get videoController => player.videoController;
 
@@ -104,26 +100,13 @@ class TvPlayerSettingsCubit extends Cubit<TvPlayerSettingsState> {
     }
   }
 
-  changeChangeAudioTrack(String selected) {
-    log.fine('Audio track selected $selected');
-    final index = player.getAudioTracks().indexOf(selected);
-    if (index >= 0) {
-      player.selectAudioTrack(index);
-    }
-  }
+  void changeAudioTrack(int index) => player.selectAudioTrack(index);
 
-  changeSubtitles(String selected) {
-    log.fine('Subtitles selected $selected');
-    BetterPlayerSubtitlesSource? track = videoController
-        ?.betterPlayerSubtitlesSourceList
-        .firstWhere((e) => '${e.name}' == selected);
-
-    settings.setLastSubtitle(selected);
-
-    if (track != null) {
-      log.fine('Changing subtitles to $selected');
-      videoController?.setupSubtitleSource(track);
-    }
+  void changeSubtitles(int index) {
+    final captions = availableCaptions;
+    if (index < 0 || index >= captions.length) return;
+    settings.setLastSubtitle(captions[index]);
+    player.selectSubtitle(index, sourceInitialize: false);
   }
 
   changePlaybackSpeed(String selected) {
