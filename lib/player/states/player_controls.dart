@@ -42,7 +42,9 @@ class PlayerControlsCubit extends Cubit<PlayerControlsState> {
     log.fine('Event: ${event.state}, ${event.type}');
     switch (event.state) {
       case MediaState.buffering:
-        setBuffer(event.value ?? Duration.zero);
+        if (event.value case Duration? buffer) {
+          setBuffer(buffer ?? Duration.zero);
+        }
         break;
       case MediaState.loading:
         emit(state.copyWith(buffering: true));
