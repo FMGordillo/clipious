@@ -5,7 +5,7 @@
   "packages": [
     {
       "name": "clipious",
-      "version": "2.4.0+13",
+      "version": "2.5.2+16",
       "dependencies": [
         "after_layout",
         "audio_service",
@@ -24,7 +24,6 @@
         "duration",
         "dynamic_color",
         "easy_debounce",
-        "ffmpeg_kit_flutter_new_full",
         "flutter",
         "flutter_animate",
         "flutter_bloc",
@@ -468,11 +467,9 @@
     },
     {
       "name": "settings_ui",
-      "version": "4.0.2",
+      "version": "3.0.1",
       "dependencies": [
-        "cupertino_ui",
-        "flutter",
-        "material_ui"
+        "flutter"
       ]
     },
     {
@@ -755,14 +752,6 @@
       "dependencies": [
         "flutter",
         "flutter_shaders"
-      ]
-    },
-    {
-      "name": "ffmpeg_kit_flutter_new_full",
-      "version": "2.6.2",
-      "dependencies": [
-        "ffmpeg_kit_flutter_platform_interface",
-        "flutter"
       ]
     },
     {
@@ -1764,29 +1753,6 @@
       ]
     },
     {
-      "name": "material_ui",
-      "version": "1.2.0",
-      "dependencies": [
-        "collection",
-        "cupertino_ui",
-        "flutter",
-        "flutter_localizations",
-        "intl",
-        "material_color_utilities",
-        "vector_math"
-      ]
-    },
-    {
-      "name": "cupertino_ui",
-      "version": "1.0.2",
-      "dependencies": [
-        "collection",
-        "flutter",
-        "flutter_localizations",
-        "intl"
-      ]
-    },
-    {
       "name": "synchronized",
       "version": "3.6.1+1",
       "dependencies": []
@@ -2060,14 +2026,6 @@
       ]
     },
     {
-      "name": "ffmpeg_kit_flutter_platform_interface",
-      "version": "0.2.1",
-      "dependencies": [
-        "flutter",
-        "plugin_platform_interface"
-      ]
-    },
-    {
       "name": "dartx",
       "version": "1.2.0",
       "dependencies": [
@@ -2112,6 +2070,19 @@
         "flutter",
         "meta",
         "plugin_platform_interface"
+      ]
+    },
+    {
+      "name": "material_ui",
+      "version": "1.2.0",
+      "dependencies": [
+        "collection",
+        "cupertino_ui",
+        "flutter",
+        "flutter_localizations",
+        "intl",
+        "material_color_utilities",
+        "vector_math"
       ]
     },
     {
@@ -2366,6 +2337,16 @@
       "version": "2.1.6",
       "dependencies": [
         "clock"
+      ]
+    },
+    {
+      "name": "cupertino_ui",
+      "version": "1.0.2",
+      "dependencies": [
+        "collection",
+        "flutter",
+        "flutter_localizations",
+        "intl"
       ]
     },
     {

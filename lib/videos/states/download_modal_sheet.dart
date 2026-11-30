@@ -1,4 +1,5 @@
 import 'package:bloc/bloc.dart';
+import 'package:clipious/downloads/states/download_manager.dart';
 import 'package:clipious/videos/models/video.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:clipious/extensions.dart';
@@ -16,6 +17,10 @@ class DownloadModalSheetCubit extends Cubit<DownloadModalSheetState> {
 
   init() async {
     emit(state.copyWith(loading: true));
+    if (!await supportsDownloadMuxing()) {
+      if (!isClosed) emit(state.copyWith(loading: false));
+      return;
+    }
     final vid = await service.getVideo(video.videoId);
 
     final qualities = (vid.adaptiveFormats ?? [])

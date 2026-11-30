@@ -2,10 +2,11 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:bloc/bloc.dart';
+import 'package:device_info_plus/device_info_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:downloadsfolder/downloadsfolder.dart';
 import 'package:easy_debounce/easy_throttle.dart';
-import 'package:ffmpeg_kit_flutter_new_full/ffmpeg_kit.dart';
+import 'package:flutter/services.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:clipious/downloads/models/downloaded_video.dart';
 import 'package:clipious/extensions.dart';
@@ -16,12 +17,15 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 
 import '../../player/states/player.dart';
-import '../../videos/models/adaptive_format.dart';
 import '../../videos/models/video.dart';
 
 part 'download_manager.freezed.dart';
 
 final Logger log = Logger('DownloadState');
+const _downloadMuxer = MethodChannel('clipious/download_muxer');
+
+Future<bool> supportsDownloadMuxing() async =>
+    (await DeviceInfoPlugin().androidInfo).version.sdkInt >= 29;
 
 class DownloadProgress {
   CancelToken cancelToken;
@@ -141,6 +145,15 @@ class DownloadManagerCubit extends Cubit<DownloadManagerState> {
       Video vid = await service.getVideo(videoId);
 
       final server = await db.getCurrentlySelectedServer();
+      final useProgressive = !audioOnly && !await supportsDownloadMuxing();
+      final progressiveStream = useProgressive
+          ? vid.formatStreams
+                ?.sortByReversed(
+                  (stream) =>
+                      int.tryParse(stream.resolution.split('p').first) ?? 0,
+                )
+                .firstOrNull
+          : null;
 
       var downloadedVideo = DownloadedVideo(
         videoId: vid.videoId,
@@ -149,29 +162,9 @@ class DownloadManagerCubit extends Cubit<DownloadManagerState> {
         authorUrl: vid.authorUrl,
         audioOnly: audioOnly,
         lengthSeconds: vid.lengthSeconds ?? 0,
-        quality: quality,
+        quality: progressiveStream?.qualityLabel ?? quality,
       );
       await db.upsertDownload(downloadedVideo);
-
-      String? videoUrl;
-
-      if (!audioOnly) {
-        // FormatStream stream = vid.formatStreams
-        //     .firstWhere((element) => element.resolution == quality);
-
-        final stream = vid.adaptiveFormats!.firstWhere(
-          (element) =>
-              element.encoding == 'vp9' &&
-              element.qualityLabel == quality &&
-              element.type.contains('video/webm'),
-        );
-
-        videoUrl = stream.url;
-      }
-      AdaptiveFormat audio = vid.adaptiveFormats!
-          .sortByReversed((e) => int.parse(e.bitrate ?? "0"))
-          .firstWhere((element) => element.type.contains("audio/webm"));
-      String audioUrl = audio.url;
 
       Dio dio = Dio();
       CancelToken cancelToken = CancelToken();
@@ -208,6 +201,7 @@ class DownloadManagerCubit extends Cubit<DownloadManagerState> {
       final tempDir = await getTemporaryDirectory();
       final audioPath = '${tempDir.path}/${videoId}_audio.webm';
       final videoPath = '${tempDir.path}/${videoId}_video.webm';
+      final muxedPath = '${tempDir.path}/${videoId}_muxed.webm';
 
       log.info(
         "Downloading video ${vid.title}, audioOnly ? $audioOnly, quality: $quality  to path: $tempDir",
@@ -216,86 +210,86 @@ class DownloadManagerCubit extends Cubit<DownloadManagerState> {
         if (cancelToken.isCancelled) {
           return false;
         }
-        await dio
-            .download(
-              audioUrl,
-              audioPath,
-              onReceiveProgress: (count, total) => onProgress(
-                count,
-                total,
-                downloadedVideo,
-                step: 1,
-                totalSteps: audioOnly ? 2 : 3,
-              ),
-              cancelToken: cancelToken,
-              deleteOnError: true,
-              options: Options(headers: server.headersForUrl(audioUrl)),
-            )
-            .catchError((err) {
-              onDownloadError(err, downloadedVideo);
-              return Response<void>(requestOptions: RequestOptions());
-            });
-
-        if (videoUrl != null) {
-          await dio
-              .download(
-                videoUrl,
-                videoPath,
-                onReceiveProgress: (count, total) => onProgress(
-                  count,
-                  total,
-                  downloadedVideo,
-                  step: 2,
-                  totalSteps: 3,
-                ),
-                cancelToken: cancelToken,
-                options: Options(headers: server.headersForUrl(videoUrl)),
-                deleteOnError: true,
-              )
-              .catchError((err) {
-                onDownloadError(err, downloadedVideo);
-                return Response<void>(requestOptions: RequestOptions());
-              });
+        if (useProgressive && progressiveStream == null) {
+          throw StateError('No progressive download stream available');
         }
+        final videoUrl = audioOnly || useProgressive
+            ? null
+            : vid.adaptiveFormats!
+                  .firstWhere(
+                    (element) =>
+                        element.encoding == 'vp9' &&
+                        element.qualityLabel == quality &&
+                        element.type.contains('video/webm'),
+                  )
+                  .url;
+        final firstUrl =
+            progressiveStream?.url ??
+            vid.adaptiveFormats!
+                .sortByReversed((e) => int.parse(e.bitrate ?? "0"))
+                .firstWhere((element) => element.type.contains("audio/webm"))
+                .url;
+        final totalSteps = videoUrl == null ? 2 : 3;
+        await dio.download(
+          firstUrl,
+          useProgressive ? mediaPath : audioPath,
+          onReceiveProgress: (count, total) => onProgress(
+            count,
+            total,
+            downloadedVideo,
+            step: 1,
+            totalSteps: totalSteps,
+          ),
+          cancelToken: cancelToken,
+          deleteOnError: true,
+          options: Options(headers: server.headersForUrl(firstUrl)),
+        );
 
-        if (audioOnly) {
-          final audio = File(audioPath);
-          await audio.copy(mediaPath);
-          onProgress(1, 1, downloadedVideo, step: 2, totalSteps: 2);
-          return true;
-        } else {
-          onProgress(0, 1, downloadedVideo, step: 3, totalSteps: 3);
-          final session = await FFmpegKit.execute(
-            '-y -i $videoPath -i $audioPath -c:v copy -c:a copy $mediaPath',
-          );
-
-          final returnCode = await session.getReturnCode();
-
-          var success = returnCode?.isValueSuccess() ?? false;
-          if (success) {
-            onProgress(1, 1, downloadedVideo, step: 3, totalSteps: 3);
-          } else {
-            final logs = await session.getLogs();
-
-            onDownloadError(
-              "Couldn't merge audio and video ${logs.join("\n")}",
-              downloadedVideo,
-            );
+        if (videoUrl == null) {
+          if (audioOnly) {
+            await File(audioPath).copy(mediaPath);
           }
-          return success;
+          await onProgress(1, 1, downloadedVideo, step: 2, totalSteps: 2);
+          return true;
         }
+        await dio.download(
+          videoUrl,
+          videoPath,
+          onReceiveProgress: (count, total) =>
+              onProgress(count, total, downloadedVideo, step: 2, totalSteps: 3),
+          cancelToken: cancelToken,
+          deleteOnError: true,
+          options: Options(headers: server.headersForUrl(videoUrl)),
+        );
+        onProgress(0, 1, downloadedVideo, step: 3, totalSteps: 3);
+        try {
+          await _downloadMuxer.invokeMethod<void>('muxWebm', {
+            'video': videoPath,
+            'audio': audioPath,
+            'output': muxedPath,
+          });
+          if (cancelToken.isCancelled) {
+            return false;
+          }
+          await File(muxedPath).rename(mediaPath);
+        } on PlatformException catch (e) {
+          await onDownloadError(
+            "Couldn't merge audio and video: ${e.message}",
+            downloadedVideo,
+          );
+          return false;
+        }
+        await onProgress(1, 1, downloadedVideo, step: 3, totalSteps: 3);
+        return true;
       } catch (e) {
-        rethrow;
+        await onDownloadError(e, downloadedVideo);
+        return false;
       } finally {
-        final audio = File(audioPath);
-        final video = File(videoPath);
-
-        if (await audio.exists()) {
-          await audio.delete();
-        }
-
-        if (await video.exists()) {
-          await video.delete();
+        for (final path in [audioPath, videoPath, muxedPath]) {
+          final file = File(path);
+          if (await file.exists()) {
+            await file.delete();
+          }
         }
       }
     }
@@ -349,7 +343,6 @@ class DownloadManagerCubit extends Cubit<DownloadManagerState> {
       log.severe("Failed to download video ${vid.title}, removing it", err);
     }
     vid = vid.copyWith(downloadComplete: false, downloadFailed: true);
-    onProgress(1, 1, vid, step: 1, totalSteps: 1);
     var progresses = Map<String, DownloadProgress>.from(
       state.downloadProgresses,
     );

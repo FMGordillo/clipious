@@ -106,34 +106,35 @@ class DownloadModalSheet extends StatelessWidget {
                         Column(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            Padding(
-                              padding: const EdgeInsets.only(bottom: 8.0),
-                              child: Row(
-                                children: [
-                                  Text(locals.quality),
-                                  const Gap(10),
-                                  DropdownButton<String>(
-                                    value: state.availableQualities
-                                        .map((e) => e.qualityLabel)
-                                        .where((e) => e == state.quality)
-                                        .firstOrNull,
-                                    onChanged: state.audioOnly
-                                        ? null
-                                        : (value) => cubit.setQuality(value),
-                                    items: state.availableQualities
-                                        .map(
-                                          (e) => DropdownMenuItem<String>(
-                                            value: e.qualityLabel,
-                                            child: Text(
-                                              '${e.qualityLabel ?? ''} (~${prettyBytes(double.parse(e.clen))})',
+                            if (state.availableQualities.isNotEmpty)
+                              Padding(
+                                padding: const EdgeInsets.only(bottom: 8.0),
+                                child: Row(
+                                  children: [
+                                    Text(locals.quality),
+                                    const Gap(10),
+                                    DropdownButton<String>(
+                                      value: state.availableQualities
+                                          .map((e) => e.qualityLabel)
+                                          .where((e) => e == state.quality)
+                                          .firstOrNull,
+                                      onChanged: state.audioOnly
+                                          ? null
+                                          : (value) => cubit.setQuality(value),
+                                      items: state.availableQualities
+                                          .map(
+                                            (e) => DropdownMenuItem<String>(
+                                              value: e.qualityLabel,
+                                              child: Text(
+                                                '${e.qualityLabel ?? ''} (~${prettyBytes(double.parse(e.clen))})',
+                                              ),
                                             ),
-                                          ),
-                                        )
-                                        .toList(),
-                                  ),
-                                ],
+                                          )
+                                          .toList(),
+                                    ),
+                                  ],
+                                ),
                               ),
-                            ),
                             InkWell(
                               onTap: () => cubit.setAudioOnly(!state.audioOnly),
                               child: Row(

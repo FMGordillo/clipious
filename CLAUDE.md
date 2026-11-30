@@ -73,7 +73,6 @@ Initialized before the router in `main()`. Global instance at `lib/globals.dart`
 - `just_audio` — audio-only playback
 - `river_player` (git dependency resolved via `flutter pub get`) — video
 - `audio_service` + `workmanager` — background playback
-- `ffmpeg_kit_flutter_new_full` — download/transcoding
 
 ### Code Generation
 
