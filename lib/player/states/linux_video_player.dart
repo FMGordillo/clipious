@@ -40,6 +40,8 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
   Duration _duration = const Duration(milliseconds: 1);
   Duration _buffered = Duration.zero;
   bool _playing = false;
+  Future<void> _wakelock = Future.value();
+  bool _wakelockOn = false;
   double _rate = 1;
   double _aspectRatio = 16 / 9;
   List<Caption> _captions = [];
@@ -78,11 +80,7 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
           type: playing ? MediaEventType.play : MediaEventType.pause,
         ),
       );
-      if (playing) {
-        WakelockPlus.enable();
-      } else {
-        WakelockPlus.disable();
-      }
+      _setWakelock(playing);
     });
     _completedSub = mkPlayer.stream.completed.listen((done) {
       if (done) {
@@ -146,6 +144,22 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
     _heightSub = mkPlayer.stream.height.listen((_) => _updateAspect());
   }
 
+  void _setWakelock(bool on) {
+    _wakelock = _wakelock
+        .then((_) async {
+          if (_wakelockOn == on) return;
+          await WakelockPlus.toggle(enable: on);
+          _wakelockOn = on;
+        })
+        .catchError((Object error, StackTrace stackTrace) {
+          _log.warning(
+            'Could not set Linux wakelock to $on',
+            error,
+            stackTrace,
+          );
+        });
+  }
+
   void _updateAspect() {
     final w = mkPlayer.state.width;
     final h = mkPlayer.state.height;
@@ -182,7 +196,7 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
     _clearQualitySwitch();
     _subtitleRequest++;
     _sources = null;
-    WakelockPlus.disable();
+    _setWakelock(false);
     _playingSub?.cancel();
     _completedSub?.cancel();
     _positionSub?.cancel();

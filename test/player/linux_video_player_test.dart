@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:collection';
 import 'dart:convert';
 
@@ -39,6 +40,24 @@ class _CaptionService extends Service {
   _CaptionService(this._client);
 }
 
+class _DelayedWakelock extends FakeWakelock {
+  final enableGate = Completer<void>();
+  final toggles = <bool>[];
+  bool failNextDisable = false;
+
+  @override
+  Future<void> toggle({required bool enable}) async {
+    toggles.add(enable);
+    if (enable) {
+      await enableGate.future;
+    } else if (failNextDisable) {
+      failNextDisable = false;
+      throw StateError('Portal did not release the wakelock');
+    }
+    await super.toggle(enable: enable);
+  }
+}
+
 class _PlatformPlayer extends PlatformPlayer {
   _PlatformPlayer() : super(configuration: const PlayerConfiguration());
 
@@ -77,6 +96,8 @@ class _PlatformPlayer extends PlatformPlayer {
 
   void updatePosition(Duration position) => positionController.add(position);
 
+  void updatePlaying(bool playing) => playingController.add(playing);
+
   void updateVideoHeight(int height) {
     state = state.copyWith(videoParams: VideoParams(h: height));
   }
@@ -106,6 +127,73 @@ class _PlatformPlayer extends PlatformPlayer {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+
+  test(
+    'Linux serializes wakelock changes during rapid play and pause',
+    () async {
+      db = await SembastSqfDb.createInMemory();
+      addTearDown(() => db.close());
+      final app = TestAppCubit(AppState(0, null, HomeLayout()));
+      addTearDown(app.close);
+      await app.initState();
+      final settings = TestSettingsCubit(SettingsState.init(), app);
+      addTearDown(settings.close);
+      final player = SilentPlayerCubit(
+        PlayerState(playQueue: ListQueue()),
+        settings,
+      );
+      addTearDown(player.close);
+
+      final originalWakelock = wakelockPlusPlatformInstance;
+      final wakelock = _DelayedWakelock();
+      wakelockPlusPlatformInstance = wakelock;
+      addTearDown(() => wakelockPlusPlatformInstance = originalWakelock);
+      final platform = _PlatformPlayer();
+      final cubit = LinuxVideoPlayerCubit(
+        VideoPlayerState(
+          colors: const ColorScheme.light(),
+          overFlowTextColor: Colors.white,
+          key: GlobalKey(),
+        ),
+        player,
+        settings,
+        mkPlayer: Player(platformPlayer: platform),
+      );
+      addTearDown(() async {
+        if (!wakelock.enableGate.isCompleted) wakelock.enableGate.complete();
+        if (!cubit.isClosed) await cubit.close();
+      });
+
+      platform.updatePlaying(false);
+      await Future<void>.delayed(Duration.zero);
+      expect(wakelock.toggles, isEmpty);
+
+      platform
+        ..updatePlaying(true)
+        ..updatePlaying(true)
+        ..updatePlaying(false)
+        ..updatePlaying(true)
+        ..updatePlaying(false);
+      await Future<void>.delayed(Duration.zero);
+      expect(wakelock.toggles, [true]);
+
+      wakelock.enableGate.complete();
+      await Future<void>.delayed(Duration.zero);
+      expect(wakelock.toggles, [true, false, true, false]);
+      expect(await wakelock.enabled, isFalse);
+
+      wakelock.failNextDisable = true;
+      platform
+        ..updatePlaying(true)
+        ..updatePlaying(false);
+      await Future<void>.delayed(Duration.zero);
+      expect(await wakelock.enabled, isTrue);
+      await cubit.close();
+      await Future<void>.delayed(Duration.zero);
+      expect(wakelock.toggles, [true, false, true, false, true, false, false]);
+      expect(await wakelock.enabled, isFalse);
+    },
+  );
 
   test(
     'Linux ignores brightness drags without calling the plugin',
