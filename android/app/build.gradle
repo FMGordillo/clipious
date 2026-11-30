@@ -80,7 +80,7 @@ android {
     }
 
     defaultConfig {
-        applicationId "com.github.lamarios.clipious"
+        applicationId "io.github.fmgordillo.clipious"
         minSdkVersion 24
         targetSdkVersion 35
         versionCode buildNumber
@@ -103,7 +103,7 @@ android {
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
-    namespace 'com.github.lamarios.clipious'
+    namespace 'io.github.fmgordillo.clipious'
 }
 
 flutter {
