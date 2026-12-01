@@ -154,7 +154,7 @@ class TvHomeScreen extends StatelessWidget {
                                               left: 16.0,
                                             ),
                                             child: MenuItemText(
-                                              'Clipious',
+                                              appName,
                                               style: textTheme.titleLarge!
                                                   .copyWith(
                                                     color: colors.primary,

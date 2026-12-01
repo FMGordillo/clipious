@@ -1145,7 +1145,7 @@ class AppLocalizationsTa extends AppLocalizations {
   String get bugReportDescriptionLabel => 'What happened?';
 
   @override
-  String get bugReportCrashTitle => 'Clipious crashed last time';
+  String get bugReportCrashTitle => 'Flickloft crashed last time';
 
   @override
   String get bugReportOpenInGitHub => 'Open in GitHub';

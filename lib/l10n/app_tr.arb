@@ -534,7 +534,7 @@
   "@recommended": {
     "description": "Recommended label"
   },
-  "startUsingClipious": "Clipious''u kullanmaya başlayın",
+  "startUsingClipious": "Flickloft''u kullanmaya başlayın",
   "@startUsingClipious": {
     "description": "button label to start using the app"
   },
@@ -1171,7 +1171,7 @@
   "@askForDisableBatteryOptimizationTitle": {
     "description": "Title for the dialog asking the user to turn off disabling battery optimization when turning on notifications"
   },
-  "askForDisableBatteryOptimizationContent": "Clipious bildirimi göndermek için bir arka plan hizmeti çalıştırmanız gerekir. Sorunsuz çalışması için Clipious'a sınırsız pil kullanımı verilmesi gerekir, tamam'a dokunmak pil optimizasyon ayarlarını açacaktır.",
+  "askForDisableBatteryOptimizationContent": "Flickloft bildirimi göndermek için bir arka plan hizmeti çalıştırmanız gerekir. Sorunsuz çalışması için Flickloft'a sınırsız pil kullanımı verilmesi gerekir, tamam'a dokunmak pil optimizasyon ayarlarını açacaktır.",
   "@askForDisableBatteryOptimizationContent": {
     "description": "Content for the dialog asking the user to turn off disabling battery optimization when turning on notifications"
   },

@@ -128,7 +128,7 @@ class AppLocalizationsHu extends AppLocalizations {
       'Válasszon ki egy nyilvános szervert vagy adjon hozzá egy sajátot. (Később meg tudja változtatni a beállításoknál.)';
 
   @override
-  String get startUsingClipious => 'Clipious használatának megkezdése';
+  String get startUsingClipious => 'Flickloft használatának megkezdése';
 
   @override
   String get videoAddedToPlaylist => 'Videó hozzáadva a listához';
@@ -943,14 +943,14 @@ class AppLocalizationsHu extends AppLocalizations {
 
   @override
   String get askForDisableBatteryOptimizationContent =>
-      'In order to send notification Clipious needs to run a background service. For it to run smoothly it is required that Clipious is given unrestricted battery usage, tapping ok will open the battery optimization settings.';
+      'In order to send notification Flickloft needs to run a background service. For it to run smoothly it is required that Flickloft is given unrestricted battery usage, tapping ok will open the battery optimization settings.';
 
   @override
   String get askToEnableBackgroundServiceTitle => 'Notifications turned off';
 
   @override
   String get askToEnableBackgroundServiceContent =>
-      'To get notifications, Clipious notifications need to be enabled, press OK to enable it.';
+      'To get notifications, Flickloft notifications need to be enabled, press OK to enable it.';
 
   @override
   String get otherNotifications => 'Other notifications sources (bell icons)';
@@ -1127,7 +1127,7 @@ class AppLocalizationsHu extends AppLocalizations {
   String get bugReportDescriptionLabel => 'What happened?';
 
   @override
-  String get bugReportCrashTitle => 'Clipious crashed last time';
+  String get bugReportCrashTitle => 'Flickloft crashed last time';
 
   @override
   String get bugReportOpenInGitHub => 'Open in GitHub';

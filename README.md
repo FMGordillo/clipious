@@ -1,7 +1,7 @@
-# Clipious
+# Flickloft
 
 [![license agpl v3](https://shields.io/badge/License-AGPL%20v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0.en.html)
-Android client application for [invidious](https://invidious.io), the privacy focused youtube front end
+Flickloft is a privacy-focused [Invidious](https://invidious.io) client for watching YouTube on Android and Linux. Connect to a public Invidious instance or run your own in your homelab.
 
 [![Build Status](https://github.com/FMGordillo/clipious/actions/workflows/ci.yml/badge.svg)](https://github.com/FMGordillo/clipious/actions/workflows/ci.yml)
 
@@ -228,7 +228,7 @@ For flake-based Home Manager on `x86_64-linux`, add `inputs.clipious.url = "gith
 }
 ```
 
-Keep Clipious's `nixpkgs-build` input on its own pin: its Flutter SDK must support the Dart version in `pubspec.lock`. If your flake sets `inputs.clipious.inputs.nixpkgs.follows = "nixpkgs";`, remove that line and run `nix flake update clipious` from your configuration directory.
+Keep Flickloft's `nixpkgs-build` input on its own pin: its Flutter SDK must support the Dart version in `pubspec.lock`. If your flake sets `inputs.clipious.inputs.nixpkgs.follows = "nixpkgs";`, remove that line and run `nix flake update clipious` from your configuration directory.
 
 Playback uses `media_kit` on Linux. Downloads, PiP, share-intent, and background sync are disabled. After changing Dart dependencies, refresh `nix/package_graph.json` from `.dart_tool/package_graph.json` (`flutter pub get`).
 
@@ -262,4 +262,3 @@ PARTIES OR A FAILURE OF THE PROGRAM TO OPERATE WITH ANY OTHER PROGRAMS),
 EVEN IF SUCH HOLDER OR OTHER PARTY HAS BEEN ADVISED OF THE POSSIBILITY OF
 SUCH DAMAGES.
 >
-

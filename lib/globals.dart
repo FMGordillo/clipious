@@ -13,6 +13,8 @@ import 'utils/models/country.dart';
 /// Linux desktop: Android-only plugins/features must be fenced with this.
 bool get isLinuxDesktop => Platform.isLinux;
 
+const appName = 'Flickloft';
+
 // const BROADCAST_SERVER_CHANGED = 'server-changed';
 // const BROADCAST_STOP_PLAYING = 'stop-playing';
 // const BROADCAST_STOP_MINI_PLAYER = 'stop-mini-player';

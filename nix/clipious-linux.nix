@@ -64,7 +64,7 @@ in
         name = "clipious";
         exec = "clipious";
         icon = "clipious";
-        desktopName = "Clipious";
+        desktopName = "Flickloft";
         genericName = "Invidious client";
         comment = "Privacy-focused YouTube client via Invidious";
         categories = ["AudioVideo" "Player" "Network"];

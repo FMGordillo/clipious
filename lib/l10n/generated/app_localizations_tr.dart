@@ -129,7 +129,7 @@ class AppLocalizationsTr extends AppLocalizations {
       'Ortak bir sunucu seçin veya kendinizinkini ekleyin. (Daha sonra ayarlarda değiştirilebilir)';
 
   @override
-  String get startUsingClipious => 'Clipious\'u kullanmaya başlayın';
+  String get startUsingClipious => 'Flickloft\'u kullanmaya başlayın';
 
   @override
   String get videoAddedToPlaylist => 'Video oynatma listesine eklendi';
@@ -950,7 +950,7 @@ class AppLocalizationsTr extends AppLocalizations {
 
   @override
   String get askForDisableBatteryOptimizationContent =>
-      'Clipious bildirimi göndermek için bir arka plan hizmeti çalıştırmanız gerekir. Sorunsuz çalışması için Clipiousa sınırsız pil kullanımı verilmesi gerekir, tamama dokunmak pil optimizasyon ayarlarını açacaktır.';
+      'Flickloft bildirimi göndermek için bir arka plan hizmeti çalıştırmanız gerekir. Sorunsuz çalışması için Flicklofta sınırsız pil kullanımı verilmesi gerekir, tamama dokunmak pil optimizasyon ayarlarını açacaktır.';
 
   @override
   String get askToEnableBackgroundServiceTitle => 'Bildirimler kapalı';
@@ -1137,7 +1137,7 @@ class AppLocalizationsTr extends AppLocalizations {
   String get bugReportDescriptionLabel => 'What happened?';
 
   @override
-  String get bugReportCrashTitle => 'Clipious crashed last time';
+  String get bugReportCrashTitle => 'Flickloft crashed last time';
 
   @override
   String get bugReportOpenInGitHub => 'Open in GitHub';
