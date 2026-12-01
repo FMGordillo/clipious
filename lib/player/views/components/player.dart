@@ -40,11 +40,11 @@ class Player extends StatelessWidget {
         final double? top = context.select(
           (PlayerCubit value) => value.state.top,
         );
-        final bool isMini = context.select(
-          (PlayerCubit value) => value.state.isMini,
-        );
         final bool isPip = context.select(
           (PlayerCubit value) => value.state.isPip,
+        );
+        final bool isMini = context.select(
+          (PlayerCubit value) => value.state.isMini && !value.state.isPip,
         );
         final bool isHidden = context.select(
           (PlayerCubit value) => value.state.isHidden,
@@ -61,7 +61,8 @@ class Player extends StatelessWidget {
         final FullScreenState fullScreen = context.select(
           (PlayerCubit value) => value.state.fullScreenState,
         );
-        final bool isFullScreen = fullScreen == FullScreenState.fullScreen;
+        final bool isFullScreen =
+            isPip || fullScreen == FullScreenState.fullScreen;
         final double aspectRatio = context.select(
           (PlayerCubit value) => value.state.aspectRatio,
         );
@@ -86,7 +87,7 @@ class Player extends StatelessWidget {
                         current.offlineCurrentlyPlaying,
                 builder: (context, state) {
                   return AspectRatio(
-                    aspectRatio: isFullScreen ? aspectRatio : 16 / 9,
+                    aspectRatio: isFullScreen && !isPip ? aspectRatio : 16 / 9,
                     child: state.isAudio
                         ? AudioPlayer(
                             key: const ValueKey('audio-player'),
@@ -117,7 +118,7 @@ class Player extends StatelessWidget {
         return AnimatedPositioned(
           left: playerHorizontalPosition.width,
           right: playerHorizontalPosition.width,
-          top: top,
+          top: isPip ? 0 : top,
           bottom: isClosing
               ? -targetHeight
               : isFullScreen
@@ -125,7 +126,7 @@ class Player extends StatelessWidget {
               : isMini && isDragging && top != null
               ? maxHeight - top - targetHeight
               : cubit.getBottom,
-          duration: isDragging ? Duration.zero : animationDuration,
+          duration: isDragging || isPip ? Duration.zero : animationDuration,
           curve: Curves.easeInOutQuad,
           child: AnimatedOpacity(
             duration: animationDuration,
@@ -139,7 +140,7 @@ class Player extends StatelessWidget {
                 child: showPlayer
                     ? GestureDetector(
                         child: SafeArea(
-                          bottom: !isDragging,
+                          bottom: !isDragging && !isPip,
                           top: false,
                           left: !isFullScreen,
                           right: !isFullScreen,
@@ -167,7 +168,7 @@ class Player extends StatelessWidget {
                                       ? MainAxisSize.min
                                       : MainAxisSize.max,
                                   children: [
-                                    isMini || isPip || isFullScreen
+                                    isMini || isFullScreen
                                         ? const SizedBox.shrink()
                                         : AppBar(
                                             title: Text(locals.videoPlayer),
@@ -277,15 +278,12 @@ class Player extends StatelessWidget {
                                                   child: ExpandedSideBar(),
                                                 ),
                                               ),
-                                            ConditionalWrap(
-                                              wrapper: (child) => Flexible(
+                                            if (isMini)
+                                              const Flexible(
                                                 fit: FlexFit.tight,
                                                 flex: 2,
-                                                child: child,
+                                                child: MiniPlayer(),
                                               ),
-                                              wrapIf: isMini,
-                                              child: const MiniPlayer(),
-                                            ),
                                             if (isMini)
                                               GestureDetector(
                                                 onTap: cubit.hide,
