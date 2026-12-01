@@ -66,7 +66,7 @@ class AddServerScreen extends StatelessWidget {
   static void handleError(BuildContext context, dynamic e) {
     var locals = AppLocalizations.of(context)!;
     const wikiUrl =
-        'https://github.com/lamarios/clipious/wiki/Common-Issues#video-thumbnails-not-working';
+        'https://github.com/FMGordillo/clipious/wiki/Common-Issues#video-thumbnails-not-working';
     List<Widget> actions = [
       if (e is WrongThumbnailUrl && !isTv)
         TextButton(
