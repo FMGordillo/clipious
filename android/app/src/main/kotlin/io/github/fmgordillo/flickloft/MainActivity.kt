@@ -1,4 +1,4 @@
-package io.github.fmgordillo.clipious
+package io.github.fmgordillo.flickloft
 
 import io.flutter.embedding.android.FlutterActivity
 import cl.puntito.simple_pip_mode.PipCallbackHelper

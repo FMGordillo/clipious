@@ -1,4 +1,4 @@
-package io.github.fmgordillo.clipious;
+package io.github.fmgordillo.flickloft;
 
 import android.app.NotificationManager
 import android.app.Service

@@ -8,7 +8,7 @@
 PRODUCT_NAME = invidious
 
 // The application's bundle identifier
-PRODUCT_BUNDLE_IDENTIFIER = io.github.fmgordillo.clipious
+PRODUCT_BUNDLE_IDENTIFIER = io.github.fmgordillo.flickloft
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2023 com.example. All rights reserved.
