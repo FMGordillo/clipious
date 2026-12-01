@@ -535,12 +535,21 @@ class PlayerControls extends StatelessWidget {
                                                 ),
                                               ),
                                             ),
-                                          if (!isLinuxDesktop)
-                                            IconButton(
-                                              onPressed: () => player.enterPip(),
-                                              icon: const Icon(
-                                                Icons.picture_in_picture,
-                                              ),
+                                          if (mediaPlayerCubit
+                                              is VideoPlayerCubit)
+                                            FutureBuilder<bool>(
+                                              future: player.isPipAvailable,
+                                              builder: (context, snapshot) =>
+                                                  snapshot.data == true
+                                                  ? IconButton(
+                                                      onPressed:
+                                                          player.enterPip,
+                                                      icon: const Icon(
+                                                        Icons
+                                                            .picture_in_picture,
+                                                      ),
+                                                    )
+                                                  : const SizedBox.shrink(),
                                             ),
                                           IconButton(
                                             onPressed: () => showOptionMenu(

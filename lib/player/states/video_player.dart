@@ -6,6 +6,7 @@ import 'package:clipious/videos/models/ided_video.dart';
 import 'package:easy_debounce/easy_throttle.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:clipious/downloads/models/downloaded_video.dart';
 import 'package:clipious/extensions.dart';
@@ -22,6 +23,7 @@ import '../../videos/models/video.dart';
 import '../views/components/player_controls.dart';
 import '../views/tv/components/player_controls.dart';
 import 'interfaces/media_player.dart';
+import 'player.dart';
 
 part 'video_player.freezed.dart';
 
@@ -476,7 +478,14 @@ class VideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
           BetterPlayerConfiguration(
             overlay: isTv
                 ? const TvPlayerControls()
-                : PlayerControls(mediaPlayerCubit: this),
+                : BlocSelector<PlayerCubit, PlayerState, bool>(
+                    selector: (state) => state.isPip,
+                    builder: (context, isPip) => Visibility(
+                      visible: !isPip,
+                      maintainState: true,
+                      child: PlayerControls(mediaPlayerCubit: this),
+                    ),
+                  ),
             deviceOrientationsOnFullScreen: [
               DeviceOrientation.landscapeLeft,
               DeviceOrientation.landscapeRight,

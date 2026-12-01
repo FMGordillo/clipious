@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:collection';
+import 'dart:io';
 
 import 'package:audio_service/audio_service.dart';
 import 'package:audio_session/audio_session.dart';
@@ -53,9 +54,60 @@ class PlayerCubit extends Cubit<PlayerState> with WidgetsBindingObserver {
   final SettingsCubit settings;
   late final AudioSession audioSession;
   MediaHandler? _mediaHandler;
+  late final Future<bool> isPipAvailable;
+  late final SimplePip _pip;
+  StreamSubscription<bool>? _autoPipSubscription;
 
   PlayerCubit(super.initialState, this.settings) {
+    isPipAvailable = supportsPipPlatform
+        ? _initializePip()
+        : Future.value(false);
     onReady();
+  }
+
+  @visibleForTesting
+  bool get supportsPipPlatform => Platform.isAndroid && !isTv;
+
+  Future<bool> _initializePip() async {
+    try {
+      if (!await SimplePip.isPipAvailable || isClosed) {
+        return false;
+      }
+      _pip = SimplePip(
+        onPipEntered: () => _setPip(true),
+        onPipExited: () => _setPip(false),
+      );
+      if (await SimplePip.isAutoPipAvailable && !isClosed) {
+        var autoEnter = _shouldAutoEnterPip(state);
+        _autoPipSubscription = stream.map(_shouldAutoEnterPip).listen((next) {
+          if (autoEnter != next) {
+            autoEnter = next;
+            unawaited(_setAutoPipMode(next));
+          }
+        });
+        await _setAutoPipMode(autoEnter);
+      }
+      return !isClosed;
+    } on PlatformException catch (error) {
+      log.warning('Could not initialize picture-in-picture', error);
+      return false;
+    }
+  }
+
+  bool _shouldAutoEnterPip(PlayerState state) =>
+      state.hasVideo &&
+      !state.isAudio &&
+      state.isPlaying &&
+      !state.isClosing &&
+      (state.mediaEvent.state == MediaState.playing ||
+          state.mediaEvent.state == MediaState.buffering);
+
+  Future<void> _setAutoPipMode(bool enabled) async {
+    try {
+      await _pip.setAutoPipMode(autoEnter: enabled);
+    } on PlatformException catch (error) {
+      log.warning('Could not configure automatic picture-in-picture', error);
+    }
   }
 
   void setEvent(MediaEvent event) {
@@ -249,7 +301,9 @@ class PlayerCubit extends Cubit<PlayerState> with WidgetsBindingObserver {
   }
 
   void _setPip(bool pip) {
-    emit(state.copyWith(isPip: pip));
+    if (!isClosed) {
+      emit(state.copyWith(isPip: pip));
+    }
   }
 
   void _setMuted(bool muted) {
@@ -257,11 +311,16 @@ class PlayerCubit extends Cubit<PlayerState> with WidgetsBindingObserver {
   }
 
   @override
-  close() async {
+  Future<void> close() async {
     EasyDebounce.cancel(autoplayNextDebounceName);
     BackButtonInterceptor.removeByName('miniPlayer');
     WidgetsBinding.instance.removeObserver(this);
-    super.close();
+    final autoPipSubscription = _autoPipSubscription;
+    if (autoPipSubscription != null) {
+      await autoPipSubscription.cancel();
+      await _setAutoPipMode(false);
+    }
+    await super.close();
   }
 
   bool handleBackButton(bool stopDefaultButtonEvent, RouteInfo info) {
@@ -1075,28 +1134,21 @@ class PlayerCubit extends Cubit<PlayerState> with WidgetsBindingObserver {
     }
   }
 
-  void enterPip() {
-    if (isLinuxDesktop) {
+  Future<void> enterPip() async {
+    if (!await isPipAvailable ||
+        isClosed ||
+        !state.hasVideo ||
+        state.isAudio ||
+        state.isClosing) {
       return;
     }
-    setFullScreen(FullScreenState.fullScreen);
-    setEvent(
-      const MediaEvent(
-        state: MediaState.playing,
-        type: MediaEventType.enteredPip,
-      ),
-    );
-    SimplePip(
-      onPipExited: () {
-        setEvent(
-          const MediaEvent(
-            state: MediaState.playing,
-            type: MediaEventType.exitedPip,
-          ),
-        );
-        setFullScreen(FullScreenState.notFullScreen);
-      },
-    ).enterPipMode();
+    try {
+      await _pip.enterPipMode(
+        autoEnter: _autoPipSubscription != null && _shouldAutoEnterPip(state),
+      );
+    } on PlatformException catch (error) {
+      log.warning('Could not enter picture-in-picture', error);
+    }
   }
 
   void setMuted(bool muted) {
@@ -1158,7 +1210,8 @@ class PlayerCubit extends Cubit<PlayerState> with WidgetsBindingObserver {
   }
 
   void onOrientationChange() {
-    if (getDeviceType() == DeviceType.phone &&
+    if (!state.isPip &&
+        getDeviceType() == DeviceType.phone &&
         (state.orientation == Orientation.landscape) &&
         !state.isMini &&
         settings.state.fullscreenOnRotate) {
