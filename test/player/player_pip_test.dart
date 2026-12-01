@@ -1,12 +1,14 @@
 import 'package:clipious/app/states/app.dart';
 import 'package:clipious/globals.dart';
 import 'package:clipious/home/models/db/home_layout.dart';
+import 'package:clipious/player/models/media_command.dart';
 import 'package:clipious/player/models/media_event.dart';
 import 'package:clipious/player/states/interfaces/media_player.dart';
 import 'package:clipious/player/states/player.dart';
 import 'package:clipious/settings/states/settings.dart';
 import 'package:clipious/utils/sembast_sqflite_database.dart';
 import 'package:clipious/videos/models/video.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -104,4 +106,61 @@ void main() {
       expect(player.state.fullScreenState, FullScreenState.notFullScreen);
     }
   });
+
+  for (final (pictureInPicture, audioOnly) in [
+    (false, false),
+    (true, false),
+    (false, true),
+  ]) {
+    testWidgets(
+      'background playback: PiP=$pictureInPicture, audio-only=$audioOnly',
+      (tester) async {
+        tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+          pipChannel,
+          (call) async => false,
+        );
+        createPlayer();
+        await player.isPipAvailable;
+        player.setAudio(audioOnly);
+        if (pictureInPicture) {
+          player.setEvent(
+            const MediaEvent(
+              state: MediaState.playing,
+              type: MediaEventType.enteredPip,
+            ),
+          );
+        }
+        const play = MediaEvent(
+          state: MediaState.playing,
+          type: MediaEventType.play,
+        );
+        player.setEvent(play);
+
+        player.didChangeAppLifecycleState(AppLifecycleState.inactive);
+        expect(player.state.mediaCommand, isNull);
+
+        player.didChangeAppLifecycleState(AppLifecycleState.paused);
+        if (pictureInPicture || audioOnly) {
+          expect(player.state.mediaCommand, isNull);
+        } else {
+          final pause = player.state.mediaCommand;
+          expect(pause?.type, MediaCommandType.pause);
+
+          player.setEvent(play);
+          expect(player.state.mediaCommand?.type, MediaCommandType.pause);
+          expect(player.state.mediaCommand, isNot(same(pause)));
+        }
+
+        if (pictureInPicture) {
+          player.setEvent(
+            const MediaEvent(
+              state: MediaState.playing,
+              type: MediaEventType.exitedPip,
+            ),
+          );
+          expect(player.state.mediaCommand?.type, MediaCommandType.pause);
+        }
+      },
+    );
+  }
 }
