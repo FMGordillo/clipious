@@ -62,8 +62,8 @@ case "$BUMP" in
     minor) CUR_MINOR=$((CUR_MINOR + 1)); CUR_PATCH=0 ;;
     patch) CUR_PATCH=$((CUR_PATCH + 1)) ;;
 esac
-NEW_VERSION="$CUR_MAJOR.$CUR_MINOR.$CUR_PATCH+$((CUR_BUILD + 1))"
-TAG="v${NEW_VERSION}"
+TAG="v$CUR_MAJOR.$CUR_MINOR.$CUR_PATCH"
+NEW_VERSION="${TAG#v}+$((CUR_BUILD + 1))"
 
 if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
     echo "Tag $TAG already exists." >&2
