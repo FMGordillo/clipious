@@ -3,7 +3,7 @@
 [![license agpl v3](https://shields.io/badge/License-AGPL%20v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0.en.html)
 Android client application for [invidious](https://invidious.io), the privacy focused youtube front end
 
-[![Build Status](https://drone.ftpix.com/api/badges/lamarios/clipious/status.svg)](https://drone.ftpix.com/lamarios/clipious)
+[![Build Status](https://github.com/FMGordillo/clipious/actions/workflows/ci.yml/badge.svg)](https://github.com/FMGordillo/clipious/actions/workflows/ci.yml)
 
 ## Community
 
@@ -54,20 +54,20 @@ Each release ships one APK per CPU. Pick the one for your device:
 
 Not sure which one you need? Run `adb shell getprop ro.product.cpu.abilist` on the device: `arm64-v8a` in the output means the arm64 build, otherwise use armeabi-v7a. Obtainium's APK filter can select one file automatically.
 
-It is also available on F-Droid, IzzyOnDroid, and Accrescent:
+The fork's store listings are not yet available:
 
 [<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"
      alt="Get it on F-Droid"
-     height="80">](https://f-droid.org/packages/com.github.lamarios.clipious/)
+     height="80">](https://f-droid.org/packages/io.github.fmgordillo.clipious/)
 [<img src="https://accrescent.app/badges/get-it-on.png"
       alt='Get it on Accrescent'
-      height="80">](https://accrescent.app/app/com.github.lamarios.clipious)
+      height="80">](https://accrescent.app/app/io.github.fmgordillo.clipious)
 
 Or download the latest APK from the [Releases Section](https://github.com/FMGordillo/clipious/releases/latest).
 
 ### TV
 
-For TV users it is recommended to use [Accrescent](https://accrescent.app) as it works well enough on TV and allows updates. If you sideload from GitHub instead, use the `armeabi-v7a` APK from the table above; the arm64 APK will not install on those devices.
+When sideloading on Android TV, use the APK for your device's ABI. Most Chromecasts with Google TV need the `armeabi-v7a` APK from the table above.
 
 ## Screenshots
 ### Phone
@@ -95,7 +95,7 @@ For TV users it is recommended to use [Accrescent](https://accrescent.app) as it
 
 ## Facing an issue ? 
 
-- Check the [Common issue wiki page](https://github.com/lamarios/clipious/wiki/Common-Issues)
+- Check the [Common issue wiki page](https://github.com/FMGordillo/clipious/wiki/Common-Issues)
 - Open an issue
 
 ## Contribute

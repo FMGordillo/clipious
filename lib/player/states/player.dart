@@ -146,7 +146,7 @@ class PlayerCubit extends Cubit<PlayerState> with WidgetsBindingObserver {
     builder: () => MediaHandler(this),
     config: const AudioServiceConfig(
       androidNotificationChannelId:
-          'com.github.lamarios.clipious.channel.audio',
+          'io.github.fmgordillo.clipious.channel.audio',
       androidNotificationChannelName: 'Video playback',
       androidNotificationOngoing: true,
     ),
