@@ -61,7 +61,7 @@ in
 
     desktopItems = [
       (makeDesktopItem {
-        name = "clipious";
+        name = "io.github.fmgordillo.flickloft";
         exec = "clipious";
         icon = "clipious";
         desktopName = "Flickloft";

@@ -62,10 +62,10 @@ The fork's store listings are not yet available:
 
 [<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"
      alt="Get it on F-Droid"
-     height="80">](https://f-droid.org/packages/io.github.fmgordillo.clipious/)
+     height="80">](https://f-droid.org/packages/io.github.fmgordillo.flickloft/)
 [<img src="https://accrescent.app/badges/get-it-on.png"
       alt='Get it on Accrescent'
-      height="80">](https://accrescent.app/app/io.github.fmgordillo.clipious)
+      height="80">](https://accrescent.app/app/io.github.fmgordillo.flickloft)
 
 Or download the latest APK from the [Releases Section](https://github.com/FMGordillo/flickloft/releases/latest).
 
