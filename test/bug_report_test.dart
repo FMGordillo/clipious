@@ -37,11 +37,11 @@ void main() {
     expect(issue.url.queryParameters['body'], text);
   });
 
-  test('URL targets FMGordillo/clipious', () {
+  test('URL targets FMGordillo/flickloft', () {
     final issue = buildIssueUrl('[Bug report] x', _body());
 
     expect(issue.url.host, 'github.com');
-    expect(issue.url.path, '/FMGordillo/clipious/issues/new');
+    expect(issue.url.path, '/FMGordillo/flickloft/issues/new');
   });
 
   test('body includes version and platform lines', () {
