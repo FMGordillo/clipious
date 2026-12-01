@@ -28,7 +28,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 
 import 'settings/models/db/app_logs.dart';
 
-const brandColor = Color(0xFF4f0096);
+const brandColor = Color(0xFF54C5B1);
 
 final scaffoldKey = GlobalKey<ScaffoldMessengerState>();
 bool isTv = false;
