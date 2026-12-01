@@ -1,4 +1,4 @@
-- Clipious is now Flickloft.
+- Initial Flickloft release for Android and Android TV.
 - Hide watched videos from the Subscriptions feed.
 - Open the video menu on TV by holding Select, and find watch history in the home menu.
 - Improved player reliability and subtitle handling.
