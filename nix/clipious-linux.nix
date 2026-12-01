@@ -8,17 +8,10 @@
   webkitgtk_4_1,
   gtk3,
   pkg-config,
-  fetchzip,
   alsa-lib,
   libpulseaudio,
 }: let
   versionLine = lib.findFirst (lib.hasPrefix "version:") (throw "Missing version in pubspec.yaml") (lib.splitString "\n" (builtins.readFile ../pubspec.yaml));
-
-  # Prefetched so cmake does not download during the sandbox build.
-  ffmpegKitLinux = fetchzip {
-    url = "https://github.com/sk3llo/ffmpeg_kit_flutter/releases/download/8.1.2-full/ffmpeg-kit-linux-x86_64-full-8.1.2.tar.gz";
-    hash = "sha256-MtL1pxCBzo1TyThGHrk7bTRcYa2uYhBk8ilE+rymFQ4=";
-  };
 in
   flutter.buildFlutterApplication rec {
     pname = "clipious";
@@ -79,11 +72,10 @@ in
     ];
 
     # Flutter 3.44 + dartConfigHook can leave package_graph.json incomplete.
-    # Ship a graph from `flutter pub get`. Point ffmpeg_kit at a fixed-output bundle.
+    # Ship a graph from `flutter pub get`.
     preBuild = ''
       mkdir -p .dart_tool
       cp ${./package_graph.json} .dart_tool/package_graph.json
-      export FFMPEGKIT_LOCAL_DIR=${ffmpegKitLinux}
     '';
 
     postInstall = ''

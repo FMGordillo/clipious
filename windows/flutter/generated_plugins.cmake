@@ -8,7 +8,6 @@ list(APPEND FLUTTER_PLUGIN_LIST
   desktop_webview_window
   downloadsfolder
   dynamic_color
-  ffmpeg_kit_flutter_new_full
   flutter_volume_controller
   media_kit_video
   screen_brightness_windows
