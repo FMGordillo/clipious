@@ -23,7 +23,7 @@ class VideoInListCubit extends Cubit<VideoInListState> {
   }
 
   setProgress(double progress) {
-    if (state.video != null) {
+    if (state.video != null && !isClosed) {
       emit(state.copyWith(progress: progress));
     }
   }

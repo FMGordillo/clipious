@@ -346,6 +346,9 @@ class PlayerCubit extends Cubit<PlayerState> with WidgetsBindingObserver {
       );
 
       await db.saveProgress(progress);
+      if (progress.progress >= 1) {
+        service.notifyVideoWatched(progress.videoId);
+      }
 
       if (progress.progress > 0.1) {
         EasyThrottle.throttle(
