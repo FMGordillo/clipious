@@ -199,7 +199,10 @@ class SubscriptionVideoList extends PaginatedVideoList {
       }
     }
 
-    videos = videos.unique((element) => element.videoId);
+    videos = videos
+        .unique((element) => element.videoId)
+        .where((v) => db.getVideoProgress(v.videoId) < 1)
+        .toList();
     videos.sort((a, b) => (b.published ?? 0).compareTo(a.published ?? 0));
 
     return videos;

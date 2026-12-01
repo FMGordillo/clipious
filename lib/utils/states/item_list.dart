@@ -1,4 +1,8 @@
+import 'dart:async';
+
 import 'package:bloc/bloc.dart';
+import 'package:clipious/globals.dart';
+import 'package:clipious/videos/models/video.dart';
 import 'package:easy_debounce/easy_debounce.dart';
 import 'package:flutter/material.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -15,6 +19,7 @@ var log = Logger('ItemListCubit');
 
 class ItemListCubit<T> extends Cubit<ItemListState<T>> {
   ScrollController scrollController = ScrollController();
+  StreamSubscription<String>? _watchedSub;
 
   ItemListCubit(super.initialState) {
     onReady();
@@ -22,6 +27,7 @@ class ItemListCubit<T> extends Cubit<ItemListState<T>> {
 
   @override
   close() async {
+    await _watchedSub?.cancel();
     scrollController.dispose();
     super.close();
   }
@@ -29,6 +35,19 @@ class ItemListCubit<T> extends Cubit<ItemListState<T>> {
   onReady() {
     getItems();
     scrollController.addListener(onScrollEvent);
+    if (state.itemList is SubscriptionVideoList) {
+      _watchedSub = service.watchedVideos.listen(_removeWatchedVideo);
+    }
+  }
+
+  void _removeWatchedVideo(String videoId) {
+    if (isClosed) return;
+    final updated = state.items
+        .where((item) => item is! Video || item.videoId != videoId)
+        .toList();
+    if (updated.length != state.items.length) {
+      emit(state.copyWith(items: updated));
+    }
   }
 
   onScrollEvent() {

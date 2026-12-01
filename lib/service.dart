@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -73,6 +74,13 @@ const maxPing = 9007199254740991;
 class Service {
   final log = Logger('Service');
   final Client httpClient;
+  final _watchedVideosController = StreamController<String>.broadcast();
+
+  Stream<String> get watchedVideos => _watchedVideosController.stream;
+
+  void notifyVideoWatched(String videoId) {
+    _watchedVideosController.add(videoId);
+  }
 
   Service() : httpClient = http.Client();
 
@@ -797,6 +805,7 @@ class Service {
           element,
         ) async {
           await db.saveProgress(Progress.named(progress: 1, videoId: element));
+          notifyVideoWatched(element);
           log.fine('updated watch status of $element');
         });
       }
@@ -833,6 +842,7 @@ class Service {
       await addToUserHistory(videoId);
     }
     await db.saveProgress(Progress.named(progress: 1, videoId: videoId));
+    notifyVideoWatched(videoId);
   }
 
   Future<void> addToUserHistory(String videoId) async {
