@@ -95,7 +95,7 @@ When sideloading on Android TV, use the APK for your device's ABI. Most Chromeca
 [![Video](./screenshots/tv-video-2_small.png)](./screenshots/tv-video-2.png)
 [![Channel](./screenshots/tv-channel_small.png)](./screenshots/tv-channel_small.png)
 [![Playlist](./screenshots/tv-playlist_small.png)](./screenshots/tv-playlist_small.png)
-[![Playlist](./screenshots/tv-playlist-2_small.png)](./screenshots/tv-playlist_small-2.png)
+[![Playlist](./screenshots/tv-playlist-2_small.png)](./screenshots/tv-playlist-2.png)
 
 ## Facing an issue ? 
 
@@ -103,6 +103,8 @@ When sideloading on Android TV, use the APK for your device's ABI. Most Chromeca
 - Open an issue
 
 ## Contribute
+
+[Sponsor Flickloft on GitHub](https://github.com/sponsors/FMGordillo).
 
 ### Code
 
