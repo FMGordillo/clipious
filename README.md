@@ -5,6 +5,10 @@ Android client application for [invidious](https://invidious.io), the privacy fo
 
 [![Build Status](https://github.com/FMGordillo/clipious/actions/workflows/ci.yml/badge.svg)](https://github.com/FMGordillo/clipious/actions/workflows/ci.yml)
 
+## Fork notice
+
+This is a modified fork of [Clipious](https://github.com/lamarios/clipious) by [lamarios](https://github.com/lamarios), licensed under the [GNU AGPL v3.0](LICENSE). This fork keeps the same license.
+
 ## Community
 
 [Join the matrix channel](https://matrix.to/#/#clipious:matrix.org)
