@@ -10,7 +10,7 @@ permissions:
 
 jobs:
   release-apk:
-    if: github.repository == 'FMGordillo/clipious' && !github.event.deleted
+    if: github.repository == 'FMGordillo/flickloft' && !github.event.deleted
     permissions:
       contents: write
     runs-on: ubuntu-22.04

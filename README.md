@@ -3,7 +3,7 @@
 [![license agpl v3](https://shields.io/badge/License-AGPL%20v3-blue.svg)](https://www.gnu.org/licenses/agpl-3.0.en.html)
 Flickloft is a privacy-focused [Invidious](https://invidious.io) client for watching YouTube on Android and Linux. Connect to a public Invidious instance or run your own in your homelab.
 
-[![Build Status](https://github.com/FMGordillo/clipious/actions/workflows/ci.yml/badge.svg)](https://github.com/FMGordillo/clipious/actions/workflows/ci.yml)
+[![Build Status](https://github.com/FMGordillo/flickloft/actions/workflows/ci.yml/badge.svg)](https://github.com/FMGordillo/flickloft/actions/workflows/ci.yml)
 
 ## Fork notice
 
@@ -46,7 +46,7 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 - Return YouTube dislikes
 
 ## Installation
-The best way to install is to get it directly from the [GitHub releases page](https://github.com/FMGordillo/clipious/releases/latest). Using [Obtainium](https://github.com/ImranR98/Obtainium) can help keeping the app up to date.
+The best way to install is to get it directly from the [GitHub releases page](https://github.com/FMGordillo/flickloft/releases/latest). Using [Obtainium](https://github.com/ImranR98/Obtainium) can help keeping the app up to date.
 
 Each release ships one APK per CPU. Pick the one for your device:
 
@@ -67,7 +67,7 @@ The fork's store listings are not yet available:
       alt='Get it on Accrescent'
       height="80">](https://accrescent.app/app/io.github.fmgordillo.clipious)
 
-Or download the latest APK from the [Releases Section](https://github.com/FMGordillo/clipious/releases/latest).
+Or download the latest APK from the [Releases Section](https://github.com/FMGordillo/flickloft/releases/latest).
 
 ### TV
 
@@ -99,7 +99,7 @@ When sideloading on Android TV, use the APK for your device's ABI. Most Chromeca
 
 ## Facing an issue ? 
 
-- Check the [Common issue wiki page](https://github.com/FMGordillo/clipious/wiki/Common-Issues)
+- Check the [Common issue wiki page](https://github.com/FMGordillo/flickloft/wiki/Common-Issues)
 - Open an issue
 
 ## Contribute
@@ -148,9 +148,9 @@ flutter test
 GitHub Actions analyzes app code, runs offline tests, and builds a Linux debug
 app on pushes and pull requests to `master`. It does not need local Invidious.
 
-In `FMGordillo/clipious`, pushes to `master` build signed APKs per Android ABI
+In `FMGordillo/flickloft`, pushes to `master` build signed APKs per Android ABI
 and publish a `ci-<run number>` prerelease under
-[GitHub Releases](https://github.com/FMGordillo/clipious/releases). Pushing a
+[GitHub Releases](https://github.com/FMGordillo/flickloft/releases). Pushing a
 `v*` tag publishes a full release with the signed APKs and SHA1 checksums.
 Pull requests do not build or publish these APKs.
 
@@ -219,7 +219,7 @@ nix build .#clipious
 nix run .#clipious
 ```
 
-For flake-based Home Manager on `x86_64-linux`, add `inputs.clipious.url = "github:FMGordillo/clipious";` to your flake. With `clipious` in scope from your flake inputs, add this to your Home Manager modules (not your NixOS system modules):
+For flake-based Home Manager on `x86_64-linux`, add `inputs.clipious.url = "github:FMGordillo/flickloft";` to your flake. With `clipious` in scope from your flake inputs, add this to your Home Manager modules (not your NixOS system modules):
 
 ```nix
 {

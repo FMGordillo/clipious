@@ -1,6 +1,6 @@
 // Builds a prefilled GitHub issue. Pure Dart so it can be unit tested.
 
-const bugReportRepo = 'FMGordillo/clipious';
+const bugReportRepo = 'FMGordillo/flickloft';
 
 /// Max length of the encoded new-issue URL.
 const maxIssueUrlLength = 7000;

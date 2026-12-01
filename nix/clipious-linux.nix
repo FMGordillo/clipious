@@ -88,7 +88,7 @@ in
 
     meta = with lib; {
       description = "Invidious client for Linux desktop";
-      homepage = "https://github.com/FMGordillo/clipious";
+      homepage = "https://github.com/FMGordillo/flickloft";
       license = licenses.agpl3Plus;
       platforms = ["x86_64-linux"];
       mainProgram = "clipious";
