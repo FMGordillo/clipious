@@ -67,11 +67,11 @@ jobs:
               gh release upload "$tag" --clobber "${apks[@]}" "${checksums[@]}"
               gh release edit "$tag" --draft=false --prerelease=false
             else
-              gh release create "$tag" --verify-tag --title "Clipious ${tag#v}" --generate-notes \
+              gh release create "$tag" --verify-tag --title "Flickloft ${tag#v}" --generate-notes \
                 "${apks[@]}" "${checksums[@]}"
             fi
           else
             version=$(awk '/^version: / {print $2; exit}' pubspec.yaml)
             gh release create "ci-$GITHUB_RUN_NUMBER" --target "$GITHUB_SHA" --prerelease \
-              --title "Clipious $version (${GITHUB_SHA::7})" "${apks[@]}"
+              --title "Flickloft $version (${GITHUB_SHA::7})" "${apks[@]}"
           fi

@@ -941,14 +941,14 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get askForDisableBatteryOptimizationContent =>
-      'من أجل إرسال الإشعارات يحتاج Clipious إلى تشغيل خدمة في الخلفية. ولكي تعمل بسلاسة، يجب أن يتم منح Clipious استخدامًا غير مقيّد للبطارية دون قيود، وسيؤدي النقر على موافق إلى فتح إعدادات تحسين البطارية.';
+      'من أجل إرسال الإشعارات يحتاج Flickloft إلى تشغيل خدمة في الخلفية. ولكي تعمل بسلاسة، يجب أن يتم منح Flickloft استخدامًا غير مقيّد للبطارية دون قيود، وسيؤدي النقر على موافق إلى فتح إعدادات تحسين البطارية.';
 
   @override
   String get askToEnableBackgroundServiceTitle => 'تم إيقاف تشغيل الإشعارات';
 
   @override
   String get askToEnableBackgroundServiceContent =>
-      'للحصول على إشعارات، يجب تمكين إشعارات Clipious، اضغط على موافق لتمكينها.';
+      'للحصول على إشعارات، يجب تمكين إشعارات Flickloft، اضغط على موافق لتمكينها.';
 
   @override
   String get otherNotifications => 'مصادر الإشعارات الأخرى (أيقونات الجرس)';
@@ -1124,7 +1124,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get bugReportDescriptionLabel => 'What happened?';
 
   @override
-  String get bugReportCrashTitle => 'Clipious crashed last time';
+  String get bugReportCrashTitle => 'Flickloft crashed last time';
 
   @override
   String get bugReportOpenInGitHub => 'Open in GitHub';

@@ -1,7 +1,9 @@
-<i>Clipious</i> is a client for Invidious, the privacy focused YouTube front end.
+<i>Flickloft</i> is an open-source Invidious client for privacy-focused YouTube viewing. Connect to a public Invidious instance or use one you host in your homelab.
+
+Flickloft is an independent fork of Clipious and is not affiliated with YouTube.
+
 <b>Features:</b>
 <ul>
-<li>Use own or public server</li>
 <li>Subscription management</li>
 <li>SponsorBlock + DeArrow</li>
 <li>Video view/progress tracking</li>
@@ -12,5 +14,5 @@
 <li>Audio playback</li>
 <li>Video and audio download</li>
 <li>Video filtering</li>
-<li>Return Youtube Dislikes</li>
+<li>Return YouTube Dislike</li>
 </ul>

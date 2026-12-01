@@ -947,7 +947,7 @@ class AppLocalizationsOr extends AppLocalizations {
 
   @override
   String get askForDisableBatteryOptimizationContent =>
-      'ବିଜ୍ଞପ୍ତି ପଠାଇବା ପାଇଁ Clipious କୁ ଗୋଟିଏ ପୃଷ୍ଠଭୂମି ସର୍ଭିସ ଚଳାଇବା ଆବଶ୍ୟକ । ଏହାକୁ ସୁଗମ ଭାବରେ ଚଲାଇବା ପାଇଁ କ୍ଲିପିଆସକୁ ଅନଲିମିଟେଡ ବ୍ୟାଟେରୀ ବ୍ୟବହାର ଦେବା ଆବଶ୍ୟକ, ଓକେ ଟ୍ୟାପ୍ କରିବା ଦ୍ୱାରା ବ୍ୟାଟେରୀ ଅପ୍ଟିମାଇଜେସନ ସେଟିଙ୍ଗ ଖୋଲିବ ।';
+      'ବିଜ୍ଞପ୍ତି ପଠାଇବା ପାଇଁ Flickloft କୁ ଗୋଟିଏ ପୃଷ୍ଠଭୂମି ସର୍ଭିସ ଚଳାଇବା ଆବଶ୍ୟକ । ଏହାକୁ ସୁଗମ ଭାବରେ ଚଲାଇବା ପାଇଁ କ୍ଲିପିଆସକୁ ଅନଲିମିଟେଡ ବ୍ୟାଟେରୀ ବ୍ୟବହାର ଦେବା ଆବଶ୍ୟକ, ଓକେ ଟ୍ୟାପ୍ କରିବା ଦ୍ୱାରା ବ୍ୟାଟେରୀ ଅପ୍ଟିମାଇଜେସନ ସେଟିଙ୍ଗ ଖୋଲିବ ।';
 
   @override
   String get askToEnableBackgroundServiceTitle =>
@@ -1132,7 +1132,7 @@ class AppLocalizationsOr extends AppLocalizations {
   String get bugReportDescriptionLabel => 'What happened?';
 
   @override
-  String get bugReportCrashTitle => 'Clipious crashed last time';
+  String get bugReportCrashTitle => 'Flickloft crashed last time';
 
   @override
   String get bugReportOpenInGitHub => 'Open in GitHub';

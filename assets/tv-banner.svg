@@ -1,96 +1,37 @@
-<?xml version="1.0" encoding="UTF-8" standalone="no"?>
-<!-- Created with Inkscape (http://www.inkscape.org/) -->
-
-<svg
-   width="1280mm"
-   height="720mm"
-   viewBox="0 0 1280 719.99999"
-   version="1.1"
-   id="svg1162"
-   inkscape:version="1.3 (0e150ed6c4, 2023-07-21)"
-   sodipodi:docname="tv-banner.svg"
-   inkscape:export-filename="tv-banner_small.png"
-   inkscape:export-xdpi="6.3499999"
-   inkscape:export-ydpi="6.3499999"
-   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
-   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
-   xmlns:xlink="http://www.w3.org/1999/xlink"
-   xmlns="http://www.w3.org/2000/svg"
-   xmlns:svg="http://www.w3.org/2000/svg">
-  <sodipodi:namedview
-     id="namedview1164"
-     pagecolor="#ffffff"
-     bordercolor="#000000"
-     borderopacity="0.25"
-     inkscape:showpageshadow="2"
-     inkscape:pageopacity="0.0"
-     inkscape:pagecheckerboard="0"
-     inkscape:deskcolor="#d1d1d1"
-     inkscape:document-units="mm"
-     showgrid="false"
-     inkscape:zoom="0.60109442"
-     inkscape:cx="1204.4697"
-     inkscape:cy="1323.4194"
-     inkscape:window-width="2540"
-     inkscape:window-height="1351"
-     inkscape:window-x="26"
-     inkscape:window-y="23"
-     inkscape:window-maximized="0"
-     inkscape:current-layer="layer1" />
-  <defs
-     id="defs1159">
-    <linearGradient
-       inkscape:collect="always"
-       id="icon_gradient">
-      <stop
-         style="stop-color:#5a00a8;stop-opacity:1;"
-         offset="0"
-         id="stop8756" />
-      <stop
-         style="stop-color:#9c1ef5;stop-opacity:1;"
-         offset="1"
-         id="stop8758" />
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720">
+  <title>Flickloft</title>
+  <defs>
+    <linearGradient id="tile" x2="1" y2="1">
+      <stop stop-color="#185158"/><stop offset="1" stop-color="#101F30"/>
     </linearGradient>
-    <radialGradient
-       inkscape:collect="always"
-       xlink:href="#icon_gradient"
-       id="radialGradient8762-5"
-       cx="282.19751"
-       cy="264.0994"
-       fx="282.19751"
-       fy="264.0994"
-       r="246.7025"
-       gradientTransform="matrix(0.56979633,0,0,0.56205768,19.196329,308.53394)"
-       gradientUnits="userSpaceOnUse"
-       spreadMethod="pad" />
+    <radialGradient id="light" cx=".28" cy=".3" r=".71">
+      <stop stop-color="#3EAD9C" stop-opacity=".24"/><stop offset="1" stop-color="#3EAD9C" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="film" x1="212" x2="309" y1="145" y2="369" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#E0FFF2"/>
+      <stop offset=".54" stop-color="#91F1D2"/>
+      <stop offset="1" stop-color="#54C5B1"/>
+    </linearGradient>
   </defs>
-  <g
-     inkscape:label="Layer 1"
-     inkscape:groupmode="layer"
-     id="layer1"
-     transform="translate(108.98691,-96.973022)">
-    <rect
-       style="fill:#1c2245;stroke:#ffffff;stroke-width:0;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none"
-       id="rect2061"
-       width="1280"
-       height="720"
-       x="-108.98691"
-       y="96.973022" />
-    <path
-       style="display:inline;fill:#4400aa;fill-opacity:0;stroke:url(#radialGradient8762-5);stroke-width:36.3495;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1"
-       d="M 306.31673,456.97305 53.666201,330.64759 V 583.29845 L 305.88956,457.2828"
-       id="path1085-9"
-       sodipodi:nodetypes="cccc" />
-    <text
-       xml:space="preserve"
-       style="font-size:181.55px;fill:#9c1ef5;fill-opacity:1;stroke:#5a00a8;stroke-width:0;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:none;stroke-opacity:1"
-       x="397.71838"
-       y="504.17603"
-       id="text5661"><tspan
-         sodipodi:role="line"
-         id="tspan5659"
-         style="font-size:181.55px;fill:#9c1ef5;fill-opacity:1;stroke:#5a00a8;stroke-width:0;stroke-opacity:1"
-         x="397.71838"
-         y="504.17603">Clipious</tspan></text>
+  <rect width="1280" height="720" rx="0" fill="url(#tile)"/><rect width="1280" height="720" rx="0" fill="url(#light)"/>
+  <g transform="translate(283 257) scale(0.40234375)">
+    <rect x="4" y="4" width="504" height="504" rx="113" fill="#102B36" stroke="#3E7E79" stroke-width="7"/>
+    <g transform="translate(-46 -44) scale(1.18)">
+      <path fill="#10353B" stroke="#10353B" stroke-width="8" stroke-linejoin="round" d="M244 145 Q256 138 268 145 L376 207 Q386 213 386 225 V333 Q386 355 364 355 H148 Q126 355 126 333 V225 Q126 213 136 207Z"/>
+    <path fill="url(#film)" fill-rule="evenodd" d="M244 145 Q256 138 268 145 L376 207 Q386 213 386 225 V333 Q386 355 364 355 H148 Q126 355 126 333 V225 Q126 213 136 207Z M154 245h24v20h-24z M154 277h24v20h-24z M154 309h24v20h-24z M334 245h24v20h-24z M334 277h24v20h-24z M334 309h24v20h-24z M214 238h84a17 17 0 0 1 17 17v64a17 17 0 0 1-17 17h-84a17 17 0 0 1-17-17v-64a17 17 0 0 1 17-17Z"/>
+    <path d="M188 217 L250 180 Q256 176 262 180 L324 217" fill="none" stroke="#2D796F" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path fill="#A3F6E3" d="M249 261 Q243 257 243 265 V309 Q243 317 249 313 L285 291 Q291 287 285 283Z"/>
+    </g>
   </g>
+  <g aria-label="Flickloft" fill="#E0FFF2" transform="translate(532 375.0) scale(0.04736328125 -0.04736328125)">
+      <path transform="translate(0)" d="M188 1493H1227V1202H573V924H1188V633H573V0H188Z"/>
+      <path transform="translate(1399)" d="M172 1556H530V0H172Z"/>
+      <path transform="translate(2101)" d="M172 1120H530V0H172ZM172 1556H530V1264H172Z"/>
+      <path transform="translate(2803)" d="M1077 1085V793Q1004 843 930.5 867.0Q857 891 778 891Q628 891 544.5 803.5Q461 716 461 559Q461 402 544.5 314.5Q628 227 778 227Q862 227 937.5 252.0Q1013 277 1077 326V33Q993 2 906.5 -13.5Q820 -29 733 -29Q430 -29 259.0 126.5Q88 282 88 559Q88 836 259.0 991.5Q430 1147 733 1147Q821 1147 906.5 1131.5Q992 1116 1077 1085Z"/>
+      <path transform="translate(4017)" d="M172 1556H530V709L942 1120H1358L811 606L1401 0H967L530 467V0H172Z"/>
+      <path transform="translate(5379)" d="M172 1556H530V0H172Z"/>
+      <path transform="translate(6081)" d="M705 891Q586 891 523.5 805.5Q461 720 461 559Q461 398 523.5 312.5Q586 227 705 227Q822 227 884.0 312.5Q946 398 946 559Q946 720 884.0 805.5Q822 891 705 891ZM705 1147Q994 1147 1156.5 991.0Q1319 835 1319 559Q1319 283 1156.5 127.0Q994 -29 705 -29Q415 -29 251.5 127.0Q88 283 88 559Q88 835 251.5 991.0Q415 1147 705 1147Z"/>
+      <path transform="translate(7488)" d="M909 1556V1321H711Q635 1321 605.0 1293.5Q575 1266 575 1198V1120H881V864H575V0H217V864H39V1120H217V1198Q217 1381 319.0 1468.5Q421 1556 635 1556Z"/>
+      <path transform="translate(8379)" d="M563 1438V1120H932V864H563V389Q563 311 594.0 283.5Q625 256 717 256H901V0H594Q382 0 293.5 88.5Q205 177 205 389V864H27V1120H205V1438Z"/>
+    </g>
 </svg>

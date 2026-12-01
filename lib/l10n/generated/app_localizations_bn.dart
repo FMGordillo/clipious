@@ -124,7 +124,7 @@ class AppLocalizationsBn extends AppLocalizations {
       'পাবলিক সার্ভার সিলেক্ট করুন অথবা নিজের সার্ভার অ্যাড করুন।(পরবর্তিতে সেটিং থেকে পরিবর্তন করা যাবে)';
 
   @override
-  String get startUsingClipious => 'Clipious ব্যাবহার শুরু করুন';
+  String get startUsingClipious => 'Flickloft ব্যাবহার শুরু করুন';
 
   @override
   String get videoAddedToPlaylist => 'ভিডিওটি প্লেলিস্টে অ্যাড করা হয়েছে';
@@ -931,14 +931,14 @@ class AppLocalizationsBn extends AppLocalizations {
 
   @override
   String get askForDisableBatteryOptimizationContent =>
-      'In order to send notification Clipious needs to run a background service. For it to run smoothly it is required that Clipious is given unrestricted battery usage, tapping ok will open the battery optimization settings.';
+      'In order to send notification Flickloft needs to run a background service. For it to run smoothly it is required that Flickloft is given unrestricted battery usage, tapping ok will open the battery optimization settings.';
 
   @override
   String get askToEnableBackgroundServiceTitle => 'Notifications turned off';
 
   @override
   String get askToEnableBackgroundServiceContent =>
-      'To get notifications, Clipious notifications need to be enabled, press OK to enable it.';
+      'To get notifications, Flickloft notifications need to be enabled, press OK to enable it.';
 
   @override
   String get otherNotifications => 'Other notifications sources (bell icons)';
@@ -1115,7 +1115,7 @@ class AppLocalizationsBn extends AppLocalizations {
   String get bugReportDescriptionLabel => 'What happened?';
 
   @override
-  String get bugReportCrashTitle => 'Clipious crashed last time';
+  String get bugReportCrashTitle => 'Flickloft crashed last time';
 
   @override
   String get bugReportOpenInGitHub => 'Open in GitHub';

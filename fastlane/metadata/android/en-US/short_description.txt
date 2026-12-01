@@ -1,1 +1,1 @@
-Client for Invidious, the privacy focused YouTube front end.
+Privacy-focused YouTube via Invidious, on public or homelab servers

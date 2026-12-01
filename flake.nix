@@ -1,5 +1,5 @@
 {
-  description = "Clipious — Invidious client (Linux desktop package)";
+  description = "Flickloft — Invidious client (Linux desktop package)";
 
   inputs = {
     nixpkgs-build.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -27,7 +27,7 @@
 
     homeManagerModules = rec {
       clipious = { config, lib, pkgs, ... }: {
-        options.programs.clipious.enable = lib.mkEnableOption "Clipious";
+        options.programs.clipious.enable = lib.mkEnableOption "Flickloft";
 
         config = lib.mkIf config.programs.clipious.enable {
           home.packages = [self.packages.${pkgs.stdenv.hostPlatform.system}.default];

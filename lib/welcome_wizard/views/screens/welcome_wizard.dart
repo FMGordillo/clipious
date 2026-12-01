@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:clipious/l10n/generated/app_localizations.dart';
 import 'package:clipious/app/states/app.dart';
+import 'package:clipious/globals.dart';
 import 'package:clipious/router.dart';
 import 'package:clipious/settings/states/server_list_settings.dart';
 import 'package:clipious/settings/views/components/manager_server_inner.dart';
@@ -48,7 +49,7 @@ class WelcomeWizardScreen extends StatelessWidget {
                   children: [
                     const SizedBox(width: 150, height: 150, child: AppIcon()),
                     Text(
-                      'Clipious',
+                      appName,
                       style: textTheme.displaySmall?.copyWith(
                         color: colors.primary,
                       ),

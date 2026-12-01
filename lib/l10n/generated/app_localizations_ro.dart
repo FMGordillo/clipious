@@ -129,7 +129,7 @@ class AppLocalizationsRo extends AppLocalizations {
       'Selectați un server public sau adăugați unul propriu. (Poate fi modificat ulterior în setări)';
 
   @override
-  String get startUsingClipious => 'Începeți să folosești Clipious';
+  String get startUsingClipious => 'Începeți să folosești Flickloft';
 
   @override
   String get videoAddedToPlaylist => 'Videoclip adăugat în playlist';
@@ -955,14 +955,14 @@ class AppLocalizationsRo extends AppLocalizations {
 
   @override
   String get askForDisableBatteryOptimizationContent =>
-      'Pentru a trimite notificări, Clipious trebuie să ruleze un serviciu în fundal. Pentru ca acesta să funcționeze fără probleme, este necesar ca Clipious să aibă acces nerestricționat la baterie. Apăsând pe OK se vor deschide setările de optimizare a bateriei.';
+      'Pentru a trimite notificări, Flickloft trebuie să ruleze un serviciu în fundal. Pentru ca acesta să funcționeze fără probleme, este necesar ca Flickloft să aibă acces nerestricționat la baterie. Apăsând pe OK se vor deschide setările de optimizare a bateriei.';
 
   @override
   String get askToEnableBackgroundServiceTitle => 'Notificări dezactivate';
 
   @override
   String get askToEnableBackgroundServiceContent =>
-      'Pentru a primi notificări, trebuie să activezi notificările Clipious, apasă OK pentru a le activa.';
+      'Pentru a primi notificări, trebuie să activezi notificările Flickloft, apasă OK pentru a le activa.';
 
   @override
   String get otherNotifications =>
@@ -1142,7 +1142,7 @@ class AppLocalizationsRo extends AppLocalizations {
   String get bugReportDescriptionLabel => 'What happened?';
 
   @override
-  String get bugReportCrashTitle => 'Clipious crashed last time';
+  String get bugReportCrashTitle => 'Flickloft crashed last time';
 
   @override
   String get bugReportOpenInGitHub => 'Open in GitHub';

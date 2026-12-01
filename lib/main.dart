@@ -321,7 +321,7 @@ class MyApp extends StatelessWidget {
                 (element) => element.name == themeMode.name,
                 orElse: () => ThemeMode.system,
               ),
-              title: 'Clipious',
+              title: appName,
               theme: ThemeData(
                 useMaterial3: true,
                 colorScheme: lightColorScheme,
