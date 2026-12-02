@@ -99,7 +99,7 @@ When sideloading on Android TV, use the APK for your device's ABI. Most Chromeca
 
 ## Facing an issue ? 
 
-- Check the [Common issue wiki page](https://github.com/FMGordillo/flickloft/wiki/Common-Issues)
+- Check the [Common Issues guide](https://github.com/FMGordillo/flickloft/blob/master/docs/COMMON_ISSUES.md)
 - Open an issue
 
 ## Contribute
