@@ -25,6 +25,7 @@ class Thumbnail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     ColorScheme colors = Theme.of(context).colorScheme;
+    final initialState = ThumbnailState(urls: thumbnails ?? const []);
     return FutureBuilder<Server?>(
       future: db.getCurrentlySelectedServer(),
       builder: (context, server) {
@@ -36,8 +37,8 @@ class Thumbnail extends StatelessWidget {
                 child: child,
               )
             : BlocProvider(
-                create: (context) =>
-                    ThumbnailCubit(ThumbnailState(urls: thumbnails ?? [])),
+                key: ValueKey(initialState),
+                create: (context) => ThumbnailCubit(initialState),
                 child: BlocBuilder<ThumbnailCubit, ThumbnailState>(
                   builder: (context, state) {
                     if (state.selected == null) {
