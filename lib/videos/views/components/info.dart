@@ -105,6 +105,7 @@ class VideoInfo extends StatelessWidget {
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 8.0),
                   child: SubscribeButton(
+                    key: ValueKey(video.authorId),
                     channelId: video.authorId ?? '',
                     subCount: video.subCountText ?? '',
                   ),
