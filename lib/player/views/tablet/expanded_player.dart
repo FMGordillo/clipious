@@ -3,8 +3,6 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:clipious/globals.dart';
 import 'package:clipious/player/states/interfaces/media_player.dart';
 import 'package:clipious/player/states/player.dart';
-import '../../../downloads/models/downloaded_video.dart';
-import '../../../videos/models/video.dart';
 import '../../../videos/views/components/info.dart';
 import '../components/mini_player_controls.dart';
 
@@ -13,18 +11,16 @@ class TabletExpandedPlayer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    var player = context.read<PlayerCubit>();
-    var controller = player.state;
+    final (video, offlineVid, isFullScreen, isMini) = context.select(
+      (PlayerCubit player) => (
+        player.state.currentlyPlaying,
+        player.state.offlineCurrentlyPlaying,
+        player.state.fullScreenState == FullScreenState.fullScreen,
+        player.state.isMini,
+      ),
+    );
 
-    Video? video = controller.currentlyPlaying;
-    DownloadedVideo? offlineVid = controller.offlineCurrentlyPlaying;
-
-    bool isFullScreen =
-        controller.fullScreenState == FullScreenState.fullScreen;
-
-    return !isFullScreen &&
-            !controller.isMini &&
-            (video != null || offlineVid != null)
+    return !isFullScreen && !isMini && (video != null || offlineVid != null)
         ? Column(
             children: [
               MiniPlayerControls(

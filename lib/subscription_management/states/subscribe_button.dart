@@ -51,6 +51,7 @@ class SubscribeButtonCubit extends Cubit<SubscribeButtonState> {
         isLoggedIn && await service.isSubscribedToChannel(state.channelId);
 
     bool isOfflineSubscribed = await db.isOfflineSubscribed(state.channelId);
+    if (isClosed) return;
     emit(
       state.copyWith(
         loading: false,

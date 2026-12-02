@@ -22,11 +22,9 @@ class BellIconCubit extends Cubit<bool> {
   }
 
   Future<void> onInit() async {
-    if (settings.state.backgroundNotifications) {
-      emit(await getNotification());
-    } else {
-      emit(false);
-    }
+    final enabled =
+        settings.state.backgroundNotifications && await getNotification();
+    if (!isClosed) emit(enabled);
   }
 
   Future<bool> getNotification() async {

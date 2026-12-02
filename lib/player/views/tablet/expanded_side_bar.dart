@@ -7,9 +7,7 @@ import 'package:clipious/player/states/player.dart';
 import 'package:clipious/player/views/components/video_queue.dart';
 
 import '../../../comments/views/components/comments_container.dart';
-import '../../../downloads/models/downloaded_video.dart';
 import '../../../settings/states/settings.dart';
-import '../../../videos/models/video.dart';
 import '../../../videos/views/components/info.dart';
 import '../../../videos/views/components/recommended_videos.dart';
 
@@ -20,24 +18,23 @@ class ExpandedSideBar extends StatelessWidget {
   Widget build(BuildContext context) {
     AppLocalizations locals = AppLocalizations.of(context)!;
 
-    var player = context.read<PlayerCubit>();
-    var controller = player.state;
-
-    Video? video = controller.currentlyPlaying;
-    DownloadedVideo? offlineVid = controller.offlineCurrentlyPlaying;
+    final (video, offlineVid, isFullScreen, isMini) = context.select(
+      (PlayerCubit player) => (
+        player.state.currentlyPlaying,
+        player.state.offlineCurrentlyPlaying,
+        player.state.fullScreenState == FullScreenState.fullScreen,
+        player.state.isMini,
+      ),
+    );
     var settings = context.watch<SettingsCubit>().state;
 
-    bool isFullScreen =
-        controller.fullScreenState == FullScreenState.fullScreen;
     var distractionFreeMode = settings.distractionFreeMode;
     return Builder(
       builder: (context) {
         var selectedIndex = context.select(
           (PlayerCubit value) => value.state.selectedFullScreenIndex,
         );
-        return !isFullScreen &&
-                !controller.isMini &&
-                (video != null || offlineVid != null)
+        return !isFullScreen && !isMini && (video != null || offlineVid != null)
             ? video != null
                   ? DefaultTabController(
                       initialIndex: selectedIndex,
