@@ -7,6 +7,7 @@ import 'package:clipious/player/states/player.dart';
 import 'package:clipious/player/views/components/sleep_timer.dart';
 import 'package:clipious/player/views/components/system_setting_slider.dart';
 import 'package:clipious/settings/states/settings.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -317,6 +318,7 @@ class PlayerControls extends StatelessWidget {
 
             // to allow or not dragging to adjust brightness and volume
             var canDragToAdjustDeviceSettings =
+                !kIsWeb &&
                 screenControlsEnabled &&
                 playerState.fullScreenState == FullScreenState.fullScreen &&
                 !playerState.displayControls;

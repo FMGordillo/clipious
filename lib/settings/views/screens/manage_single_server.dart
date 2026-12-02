@@ -1,4 +1,5 @@
 import 'package:auto_route/annotations.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:clipious/l10n/generated/app_localizations.dart';
@@ -181,45 +182,46 @@ class ManageSingleServerScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  SettingsSection(
-                    title: Text(locals.authentication),
-                    tiles: [
-                      SettingsTile(
-                        leading: server.authToken?.isNotEmpty ?? false
-                            ? const Icon(Icons.check)
-                            : const Icon(Icons.token),
-                        enabled: !isLoggedIn && !state.hasBasicAuth,
-                        title: Text(locals.tokenLogin),
-                        value: Text(
-                          server.authToken?.isNotEmpty ?? false
-                              ? locals.loggedIn
-                              : locals.tokenLoginDescription,
+                  if (!kIsWeb)
+                    SettingsSection(
+                      title: Text(locals.authentication),
+                      tiles: [
+                        SettingsTile(
+                          leading: server.authToken?.isNotEmpty ?? false
+                              ? const Icon(Icons.check)
+                              : const Icon(Icons.token),
+                          enabled: !isLoggedIn && !state.hasBasicAuth,
+                          title: Text(locals.tokenLogin),
+                          value: Text(
+                            server.authToken?.isNotEmpty ?? false
+                                ? locals.loggedIn
+                                : locals.tokenLoginDescription,
+                          ),
+                          onPressed: (context) async {
+                            await cubit.logInWithToken();
+                          },
                         ),
-                        onPressed: (context) async {
-                          await cubit.logInWithToken();
-                        },
-                      ),
-                      SettingsTile(
-                        leading: server.sidCookie?.isNotEmpty ?? false
-                            ? const Icon(Icons.check)
-                            : const Icon(Icons.cookie_outlined),
-                        enabled: !isLoggedIn,
-                        title: Text(locals.cookieLogin),
-                        value: Text(
-                          server.sidCookie?.isNotEmpty ?? false
-                              ? locals.loggedIn
-                              : locals.cookieLoginDescription,
+                        SettingsTile(
+                          leading: server.sidCookie?.isNotEmpty ?? false
+                              ? const Icon(Icons.check)
+                              : const Icon(Icons.cookie_outlined),
+                          enabled: !isLoggedIn,
+                          title: Text(locals.cookieLogin),
+                          value: Text(
+                            server.sidCookie?.isNotEmpty ?? false
+                                ? locals.loggedIn
+                                : locals.cookieLoginDescription,
+                          ),
+                          onPressed: showLogInWithCookiesDialog,
                         ),
-                        onPressed: showLogInWithCookiesDialog,
-                      ),
-                      SettingsTile(
-                        leading: const Icon(Icons.exit_to_app),
-                        enabled: isLoggedIn,
-                        title: Text(locals.logout),
-                        onPressed: (context) => cubit.logOut(),
-                      ),
-                    ],
-                  ),
+                        SettingsTile(
+                          leading: const Icon(Icons.exit_to_app),
+                          enabled: isLoggedIn,
+                          title: Text(locals.logout),
+                          onPressed: (context) => cubit.logOut(),
+                        ),
+                      ],
+                    ),
                   SettingsSection(
                     title: Column(
                       mainAxisSize: MainAxisSize.min,

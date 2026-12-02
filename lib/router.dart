@@ -1,4 +1,5 @@
 import 'package:auto_route/auto_route.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:clipious/app/views/screens/main.dart';
@@ -170,7 +171,8 @@ class AppRouter extends RootStackRouter {
                     AutoRoute(page: PlaylistsRoute.page, path: playlistsPath),
                     AutoRoute(page: PopularRoute.page, path: popularPath),
                     AutoRoute(page: TrendingRoute.page, path: trendingPath),
-                    AutoRoute(page: DownloadsRoute.page, path: downloadsPath),
+                    if (!kIsWeb)
+                      AutoRoute(page: DownloadsRoute.page, path: downloadsPath),
                     AutoRoute(
                       page: SearchHistoryRoute.page,
                       path: searchHistoryPath,
@@ -203,7 +205,7 @@ class AppRouter extends RootStackRouter {
                     ),
                   ],
                 ),
-                AutoRoute(page: DownloadManagerRoute.page),
+                if (!kIsWeb) AutoRoute(page: DownloadManagerRoute.page),
                 AutoRoute(
                   page: SearchRoute.page,
                   path: searchPath,
@@ -230,7 +232,7 @@ class AppRouter extends RootStackRouter {
                 AutoRoute(page: VideoFilterSettingsRoute.page),
                 AutoRoute(page: VideoFilterSetupRoute.page),
                 AutoRoute(page: SponsorBlockSettingsRoute.page),
-                AutoRoute(page: NotificationSettingsRoute.page),
+                if (!kIsWeb) AutoRoute(page: NotificationSettingsRoute.page),
                 AutoRoute(page: ManageSubscriptionsRoute.page),
                 AutoRoute(page: AppLogsRoute.page),
                 AutoRoute(page: PlaylistViewRoute.page),

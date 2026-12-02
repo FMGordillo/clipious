@@ -1,6 +1,7 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:awesome_notifications/awesome_notifications.dart';
 import 'package:back_button_interceptor/back_button_interceptor.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:clipious/l10n/generated/app_localizations.dart';
@@ -49,6 +50,8 @@ class _MainScreenState extends State<MainContentScreen> {
     WidgetsBinding.instance.addPostFrameCallback(
       (_) => offerPendingCrashReport(context),
     );
+
+    if (kIsWeb) return;
 
     // Only after at least the action method is set, the notification events are delivered
     AwesomeNotifications()

@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:bloc/bloc.dart';
+import 'package:flutter/foundation.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:clipious/router.dart';
 import 'package:logging/logging.dart';
@@ -49,7 +50,7 @@ class AppCubit extends Cubit<AppState> {
   }
 
   onReady() async {
-    if (!isLinuxDesktop) {
+    if (!kIsWeb && !isLinuxDesktop) {
       intentDataStreamSubscription = ReceiveSharingIntent.instance
           .getMediaStream()
           .listen(

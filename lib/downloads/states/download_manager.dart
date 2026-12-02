@@ -6,6 +6,7 @@ import 'package:device_info_plus/device_info_plus.dart';
 import 'package:dio/dio.dart';
 import 'package:downloadsfolder/downloadsfolder.dart';
 import 'package:easy_debounce/easy_throttle.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:clipious/downloads/models/downloaded_video.dart';
@@ -139,6 +140,7 @@ class DownloadManagerCubit extends Cubit<DownloadManagerState> {
     String quality = '720p',
     bool audioOnly = false,
   }) async {
+    if (kIsWeb) return false;
     if (state.videos.any((element) => element.videoId == videoId)) {
       return false;
     } else {

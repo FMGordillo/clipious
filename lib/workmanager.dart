@@ -18,7 +18,7 @@ var log = Logger('background-task');
 const taskName = "Clipious background refresh task";
 
 Future<void> configureBackgroundService(SettingsCubit settings) async {
-  if (isLinuxDesktop) {
+  if (kIsWeb || isLinuxDesktop) {
     return;
   }
   if (settings.state.backgroundNotifications) {
@@ -30,7 +30,7 @@ Future<void> configureBackgroundService(SettingsCubit settings) async {
 }
 
 Future<void> setupTasks(SettingsCubit settings) async {
-  if (isLinuxDesktop) {
+  if (kIsWeb || isLinuxDesktop) {
     return;
   }
   try {
@@ -53,7 +53,7 @@ Future<void> setupTasks(SettingsCubit settings) async {
 }
 
 Future<void> stopTasks() async {
-  if (isLinuxDesktop) {
+  if (kIsWeb || isLinuxDesktop) {
     return;
   }
   await Workmanager().cancelAll();

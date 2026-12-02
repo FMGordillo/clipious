@@ -11,7 +11,7 @@ class AppBarDownloadButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (isLinuxDesktop) {
+    if (!supportsDownloads) {
       return const SizedBox.shrink();
     }
     var colors = Theme.of(context).colorScheme;

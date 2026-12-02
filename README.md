@@ -236,6 +236,22 @@ Playback uses `media_kit` on Linux. Downloads, PiP, share-intent, and background
 
 After updating `pubspec.lock`, regenerate the Nix lock data with `nix shell nixpkgs#yq --command yq . pubspec.lock > nix/pubspec-lock.json`.
 
+### Web
+
+```bash
+flutter build web --release
+python3 -m http.server 8080 --directory build/web
+```
+
+Open `http://localhost:8080` and select an Invidious instance. Deploy the contents
+of `build/web/` to any static web host. If the app and instance are on different
+origins, the instance must allow the app's origin via CORS for API requests and
+any media requests sent through it. Use an HTTPS instance when hosting the app
+over HTTPS. Playback uses browser-compatible progressive streams or HLS.
+
+Downloads, Invidious account sign-in, and background notifications are not
+available on the web.
+
 ### Translations
 
 ![Translation status](https://hosted.weblate.org/widgets/clipious/-/app-translation/multi-auto.svg)

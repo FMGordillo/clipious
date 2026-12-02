@@ -1,4 +1,5 @@
 import 'package:auto_route/auto_route.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:clipious/l10n/generated/app_localizations.dart';
@@ -36,13 +37,14 @@ class VideoPlayerSettingsScreen extends StatelessWidget {
                 sections: [
                   SettingsSection(
                     tiles: [
-                      SettingsTile.switchTile(
-                        leading: const Icon(Icons.stream),
-                        initialValue: state.useDash,
-                        onToggle: cubit.toggleDash,
-                        title: Text(locals.useDash),
-                        description: Text(locals.useDashDescription),
-                      ),
+                      if (!kIsWeb)
+                        SettingsTile.switchTile(
+                          leading: const Icon(Icons.stream),
+                          initialValue: state.useDash,
+                          onToggle: cubit.toggleDash,
+                          title: Text(locals.useDash),
+                          description: Text(locals.useDashDescription),
+                        ),
                       SettingsTile.switchTile(
                         leading: const Icon(Icons.vpn_lock),
                         initialValue: state.useProxy,

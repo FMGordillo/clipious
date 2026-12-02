@@ -5,7 +5,7 @@
   "packages": [
     {
       "name": "clipious",
-      "version": "2.5.2+16",
+      "version": "1.0.1+2",
       "dependencies": [
         "after_layout",
         "audio_service",
@@ -56,6 +56,7 @@
         "screen_brightness",
         "sembast",
         "sembast_sqflite",
+        "sembast_web",
         "settings_ui",
         "share_plus",
         "simple_pip_mode",
@@ -470,6 +471,16 @@
       "version": "3.0.1",
       "dependencies": [
         "flutter"
+      ]
+    },
+    {
+      "name": "sembast_web",
+      "version": "2.4.7",
+      "dependencies": [
+        "idb_shim",
+        "sembast",
+        "synchronized",
+        "web"
       ]
     },
     {
@@ -2393,6 +2404,18 @@
         "collection",
         "meta",
         "pub_semver"
+      ]
+    },
+    {
+      "name": "idb_shim",
+      "version": "2.11.3",
+      "dependencies": [
+        "collection",
+        "meta",
+        "path",
+        "sembast",
+        "synchronized",
+        "web"
       ]
     }
   ],

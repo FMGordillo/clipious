@@ -13,10 +13,14 @@ import 'package:clipious/settings/states/settings.dart';
 import 'package:clipious/videos/models/caption.dart';
 import 'package:clipious/videos/models/video.dart';
 import 'package:easy_debounce/easy_throttle.dart';
+import 'package:flutter/foundation.dart';
 import 'package:logging/logging.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart' show VideoController;
 import 'package:wakelock_plus/wakelock_plus.dart';
+
+import 'native_player_command_stub.dart'
+    if (dart.library.io) 'native_player_command.dart';
 
 final _log = Logger('LinuxVideoPlayer');
 
@@ -65,8 +69,7 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
     Player? mkPlayer,
     Future<void> Function(List<String>)? command,
   }) : mkPlayer = mkPlayer ?? Player() {
-    final platform = this.mkPlayer.platform;
-    _command = command ?? (platform is NativePlayer ? platform.command : null);
+    _command = command ?? nativePlayerCommand(this.mkPlayer.platform);
     _bindStreams();
     playVideo(state.offlineVideo != null, startAt: state.startAt);
   }
@@ -245,18 +248,15 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
       }
     }
 
-    final sources = await resolveLinuxVideoSources(
-      video,
-      useDash: settings.state.useDash,
-    );
+    final useDash = !kIsWeb && settings.state.useDash;
+    final sources = await resolveLinuxVideoSources(video, useDash: useDash);
     if (isClosed || subtitleRequest != _subtitleRequest) return;
     if (sources == null) {
       player.setEvent(const MediaEvent(state: MediaState.error));
       return;
     }
     final stream = sources.initial;
-    final audioLabels =
-        video.hlsUrl == null && settings.state.useDash && video.dashUrl != null
+    final audioLabels = video.hlsUrl == null && useDash && video.dashUrl != null
         ? loadDashAudioLabels(
             service.httpClient,
             stream.url,
