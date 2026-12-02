@@ -217,20 +217,24 @@ clipious linux release
 Nix package (x86_64-linux):
 
 ```bash
-nix build .#clipious
-nix run .#clipious
+nix build .#flickloft
+nix run .#flickloft
+nix build .#flickloft-web  # static site in result/
 ```
 
-For flake-based Home Manager on `x86_64-linux`, add `inputs.clipious.url = "github:FMGordillo/flickloft";` to your flake. With `clipious` in scope from your flake inputs, add this to your Home Manager modules (not your NixOS system modules):
+For flake-based Home Manager on `x86_64-linux`, add `inputs.flickloft.url = "github:FMGordillo/flickloft";` to your flake. With `flickloft` in scope from your flake inputs, add this to your Home Manager modules (not your NixOS system modules):
 
 ```nix
 {
-  imports = [ clipious.homeManagerModules.default ];
-  programs.clipious.enable = true;
+  imports = [ flickloft.homeManagerModules.flickloft ];
+  programs.flickloft.enable = true;
 }
 ```
 
-Keep Flickloft's `nixpkgs-build` input on its own pin: its Flutter SDK must support the Dart version in `pubspec.lock`. If your flake sets `inputs.clipious.inputs.nixpkgs.follows = "nixpkgs";`, remove that line and run `nix flake update clipious` from your configuration directory.
+The `clipious` package, app, Home Manager module, and `programs.clipious.enable`
+are deprecated aliases; use the `flickloft` names above.
+
+Keep Flickloft's `nixpkgs-build` input on its own pin: its Flutter SDK must support the Dart version in `pubspec.lock`. If your flake sets `inputs.clipious.inputs.nixpkgs.follows = "nixpkgs";`, remove that line and update the Flickloft input from your configuration directory.
 
 Playback uses `media_kit` on Linux. Downloads, PiP, share-intent, and background sync are disabled. After changing Dart dependencies, refresh `nix/package_graph.json` from `.dart_tool/package_graph.json` (`flutter pub get`).
 
