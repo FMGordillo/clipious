@@ -1,5 +1,5 @@
 {
-  description = "Flickloft — Invidious client (Linux desktop package)";
+  description = "Flickloft — Invidious client for Linux and web";
 
   inputs = {
     nixpkgs-build.url = "github:NixOS/nixpkgs/nixos-unstable";
@@ -11,29 +11,37 @@
   }: let
     systems = ["x86_64-linux"];
     forAllSystems = f: nixpkgs-build.lib.genAttrs systems (system: f nixpkgs-build.legacyPackages.${system});
+    deprecated = output: nixpkgs-build.lib.warn "${output}.clipious is deprecated; use ${output}.flickloft";
   in {
     packages = forAllSystems (pkgs: rec {
-      clipious = pkgs.callPackage ./nix/clipious-linux.nix {};
-      default = clipious;
+      flickloft = pkgs.callPackage ./nix/clipious-linux.nix {};
+      flickloft-web = pkgs.callPackage ./nix/flickloft-web.nix {};
+      clipious = deprecated "packages" flickloft;
+      default = flickloft;
     });
 
     apps = forAllSystems (pkgs: rec {
-      clipious = {
+      flickloft = {
         type = "app";
-        program = "${self.packages.${pkgs.stdenv.hostPlatform.system}.clipious}/bin/clipious";
+        program = "${self.packages.${pkgs.stdenv.hostPlatform.system}.flickloft}/bin/clipious";
       };
-      default = clipious;
+      clipious = deprecated "apps" flickloft;
+      default = flickloft;
     });
 
     homeManagerModules = rec {
-      clipious = { config, lib, pkgs, ... }: {
-        options.programs.clipious.enable = lib.mkEnableOption "Flickloft";
+      flickloft = { config, lib, pkgs, ... }: {
+        imports = [
+          (lib.mkRenamedOptionModule ["programs" "clipious" "enable"] ["programs" "flickloft" "enable"])
+        ];
+        options.programs.flickloft.enable = lib.mkEnableOption "Flickloft";
 
-        config = lib.mkIf config.programs.clipious.enable {
-          home.packages = [self.packages.${pkgs.stdenv.hostPlatform.system}.default];
+        config = lib.mkIf config.programs.flickloft.enable {
+          home.packages = [self.packages.${pkgs.stdenv.hostPlatform.system}.flickloft];
         };
       };
-      default = clipious;
+      clipious = deprecated "homeManagerModules" flickloft;
+      default = flickloft;
     };
   };
 }
