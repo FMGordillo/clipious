@@ -5,6 +5,7 @@ import 'package:clipious/app/states/app.dart';
 import 'package:clipious/globals.dart';
 import 'package:clipious/home/models/db/home_layout.dart';
 import 'package:clipious/media_handler.dart';
+import 'package:clipious/player/models/media_command.dart';
 import 'package:clipious/player/models/media_event.dart';
 import 'package:clipious/player/states/player.dart';
 import 'package:clipious/settings/states/settings.dart';
@@ -66,7 +67,7 @@ void main() {
     expect(player.state.mediaEvent, event);
   });
 
-  test('publishes the current video when the media handler is ready', () async {
+  test('publishes media when ready and stops on task removal', () async {
     db = await SembastSqfDb.createInMemory();
     final app = TestAppCubit(AppState(0, null, HomeLayout()));
     final settings = TestSettingsCubit(SettingsState.init(), app);
@@ -111,5 +112,15 @@ void main() {
       AudioProcessingState.ready,
     );
     expect(handler.playbackState.value.queueIndex, 0);
+
+    await handler.onTaskRemoved();
+    expect(player.state.mediaCommand?.type, MediaCommandType.pause);
+    await player.stream.firstWhere((state) => !state.hasVideo);
+    expect(player.state.hasVideo, isFalse);
+    expect(handler.playbackState.value.playing, isFalse);
+    expect(
+      handler.playbackState.value.processingState,
+      AudioProcessingState.idle,
+    );
   });
 }

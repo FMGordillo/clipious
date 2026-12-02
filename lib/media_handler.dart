@@ -30,6 +30,9 @@ class MediaHandler extends BaseAudioHandler
   }
 
   @override
+  Future<void> onTaskRemoved() => stop();
+
+  @override
   Future<void> seek(Duration position) async {
     controller.seek(position);
   }

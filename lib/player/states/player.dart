@@ -57,6 +57,7 @@ class PlayerCubit extends Cubit<PlayerState> with WidgetsBindingObserver {
   late final Future<bool> isPipAvailable;
   late final SimplePip _pip;
   StreamSubscription<bool>? _autoPipSubscription;
+  bool _isBackgrounded = false;
 
   PlayerCubit(super.initialState, this.settings) {
     isPipAvailable = supportsPipPlatform
@@ -135,6 +136,29 @@ class PlayerCubit extends Cubit<PlayerState> with WidgetsBindingObserver {
       emit(state.copyWith(orientation: newOrientation));
 
       onOrientationChange();
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (!supportsPipPlatform) return;
+
+    // Android also reports an inactive Flutter view while PiP is visible.
+    if (state == AppLifecycleState.paused) {
+      _isBackgrounded = true;
+      _pauseBackgroundVideo();
+    } else if (state == AppLifecycleState.resumed) {
+      _isBackgrounded = false;
+    }
+  }
+
+  bool get _shouldPauseBackgroundVideo =>
+      _isBackgrounded && state.hasVideo && !state.isAudio && !state.isPip;
+
+  void _pauseBackgroundVideo() {
+    if (_shouldPauseBackgroundVideo) {
+      EasyDebounce.cancel(autoplayNextDebounceName);
+      if (state.isPlaying) pause();
     }
   }
 
@@ -262,11 +286,13 @@ class PlayerCubit extends Cubit<PlayerState> with WidgetsBindingObserver {
         }
         if (state.mediaEvent.state != MediaState.completed) {
           _setPlaying(false);
-          EasyDebounce.debounce(
-            autoplayNextDebounceName,
-            autoplayNextDelay,
-            playNext,
-          );
+          if (!state.isClosing && !_shouldPauseBackgroundVideo) {
+            EasyDebounce.debounce(
+              autoplayNextDebounceName,
+              autoplayNextDelay,
+              playNext,
+            );
+          }
         }
         break;
       default:
@@ -285,6 +311,11 @@ class PlayerCubit extends Cubit<PlayerState> with WidgetsBindingObserver {
         break;
       case MediaEventType.play:
         _setPlaying(true);
+        if (state.isClosing) {
+          pause();
+        } else {
+          _pauseBackgroundVideo();
+        }
         break;
       case MediaEventType.pause:
         _setPlaying(false);
@@ -303,6 +334,7 @@ class PlayerCubit extends Cubit<PlayerState> with WidgetsBindingObserver {
   void _setPip(bool pip) {
     if (!isClosed) {
       emit(state.copyWith(isPip: pip));
+      if (!pip) _pauseBackgroundVideo();
     }
   }
 
@@ -356,6 +388,8 @@ class PlayerCubit extends Cubit<PlayerState> with WidgetsBindingObserver {
       value: state.isMini,
     );
     emit(state.copyWith(isClosing: true));
+    EasyDebounce.cancel(autoplayNextDebounceName);
+    if (state.isPlaying) pause();
     cancelSleep();
     Future.delayed(animationDuration * 1.5, () {
       emit(
@@ -844,9 +878,7 @@ class PlayerCubit extends Cubit<PlayerState> with WidgetsBindingObserver {
   }
 
   void pause() {
-    emit(
-      state.copyWith(mediaCommand: const MediaCommand(MediaCommandType.pause)),
-    );
+    emit(state.copyWith(mediaCommand: MediaCommand(MediaCommandType.pause)));
   }
 
   void removeVideoFromQueue(String videoId) {
