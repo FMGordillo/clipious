@@ -18,7 +18,7 @@ class EditLayoutCubit extends Cubit<HomeLayout> {
 
     if (state.smallSources.length < maxSmallSources) {
       state.smallSources.add(
-        HomeDataSource.values
+        HomeDataSource.availableValues
             .where((element) => element.small)
             .firstWhere(
               (e) => e != state.bigSource && !state.smallSources.contains(e),

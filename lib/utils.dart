@@ -3,6 +3,7 @@ import 'dart:math';
 
 import 'package:clipious/settings/models/db/settings.dart';
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -231,7 +232,7 @@ Future<bool> isDeviceTv() async {
     return true;
   }
   // androidInfo is unavailable on Linux/desktop; never call it there.
-  if (isLinuxDesktop || !Platform.isAndroid) {
+  if (kIsWeb || !Platform.isAndroid) {
     return false;
   }
   DeviceInfoPlugin deviceInfo = DeviceInfoPlugin();

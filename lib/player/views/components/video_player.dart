@@ -6,6 +6,7 @@ import 'package:clipious/player/states/video_player.dart';
 import 'package:clipious/player/views/components/player_controls.dart';
 import 'package:clipious/settings/states/settings.dart';
 import 'package:clipious/videos/models/video.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:media_kit_video/media_kit_video.dart' as mkv;
@@ -58,7 +59,7 @@ class _VideoPlayerState extends State<VideoPlayer> {
       disableControls: widget.disableControls,
     );
 
-    if (isLinuxDesktop) {
+    if (kIsWeb || isLinuxDesktop) {
       return BlocProvider(
         create: (context) => LinuxVideoPlayerCubit(initial, player, settings),
         child: BlocBuilder<LinuxVideoPlayerCubit, VideoPlayerState>(

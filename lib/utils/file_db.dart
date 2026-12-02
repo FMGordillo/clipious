@@ -13,6 +13,7 @@ import 'package:clipious/settings/models/db/video_filter.dart';
 import 'package:clipious/videos/models/db/dearrow_cache.dart';
 import 'package:clipious/videos/models/db/history_video_cache.dart';
 import 'package:clipious/videos/models/db/progress.dart';
+import 'package:flutter/foundation.dart';
 import 'package:json_annotation/json_annotation.dart';
 import 'package:logging/logging.dart';
 import 'package:path_provider/path_provider.dart';
@@ -52,10 +53,12 @@ class FileDB extends IDbClient {
   }
 
   Future<bool> getSubscriptionNotifications() async {
+    if (kIsWeb) return false;
     return (await getGenericSettings()).subscriptionNotifications;
   }
 
   Future<void> setLocale(String? l) async {
+    if (kIsWeb) return;
     var settings = await getGenericSettings();
     settings.locale = l;
     await updateGenericSettings(settings);
@@ -93,6 +96,7 @@ class FileDB extends IDbClient {
   Future<void> setLastSubscriptionNotification(
     SubscriptionNotification sub,
   ) async {
+    if (kIsWeb) return;
     File f = await _openAppFile(_subNotifsFile);
     await _writeMapToFile(f, sub.toJson());
   }
@@ -126,6 +130,7 @@ class FileDB extends IDbClient {
     String channelId,
     String videoId,
   ) async {
+    if (kIsWeb) return;
     var notif = await getChannelNotification(channelId);
     if (notif != null) {
       notif.lastSeenVideoId = videoId;
@@ -167,6 +172,7 @@ class FileDB extends IDbClient {
     String playlistId,
     int videoCount,
   ) async {
+    if (kIsWeb) return;
     var notif = await getPlaylistNotification(playlistId);
     if (notif != null) {
       notif.lastVideoCount = videoCount;
@@ -269,6 +275,7 @@ class FileDB extends IDbClient {
    */
   @override
   Future<void> useServer(Server server) async {
+    if (kIsWeb) return;
     var settings = await getGenericSettings();
     settings.server = server;
     await updateGenericSettings(settings);
@@ -290,6 +297,7 @@ class FileDB extends IDbClient {
   }
 
   Future<void> syncWithDb() async {
+    if (kIsWeb) return;
     _log.fine('Syncing file settings with DB');
     var fileSettings = await getGenericSettings();
     fileSettings.locale = db.getSettings(localeSettingName)?.value;
@@ -487,6 +495,7 @@ class FileDB extends IDbClient {
 
   @override
   upsertServer(Server server) async {
+    if (kIsWeb) return;
     await super.upsertServer(server);
   }
 

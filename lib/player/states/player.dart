@@ -10,6 +10,7 @@ import 'package:clipious/player/models/sleep_timer.dart';
 import 'package:clipious/videos/models/ided_video.dart';
 import 'package:easy_debounce/easy_debounce.dart';
 import 'package:easy_debounce/easy_throttle.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
@@ -67,7 +68,7 @@ class PlayerCubit extends Cubit<PlayerState> with WidgetsBindingObserver {
   }
 
   @visibleForTesting
-  bool get supportsPipPlatform => Platform.isAndroid && !isTv;
+  bool get supportsPipPlatform => !kIsWeb && Platform.isAndroid && !isTv;
 
   Future<bool> _initializePip() async {
     try {
@@ -215,7 +216,7 @@ class PlayerCubit extends Cubit<PlayerState> with WidgetsBindingObserver {
   }
 
   @visibleForTesting
-  bool get supportsMediaHandler => !isLinuxDesktop;
+  bool get supportsMediaHandler => !kIsWeb && !isLinuxDesktop;
 
   @visibleForTesting
   Future<MediaHandler> initMediaHandler() => AudioService.init(

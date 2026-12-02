@@ -166,7 +166,7 @@ class Service {
         headers.addAll(getAuthenticationHeaders(server));
       }
 
-      if (utf16) {
+      if (utf16 && !kIsWeb) {
         headers['Content-Type'] = 'application/json; charset=utf-16';
       }
 

@@ -154,7 +154,7 @@ class VideoScreen extends StatelessWidget {
                             videoState.loadingVideo || videoState.video == null
                             ? []
                             : [
-                                if (!isLinuxDesktop)
+                                if (supportsDownloads)
                                   AnimatedSwitcher(
                                     duration: animationDuration,
                                     child: videoState.downloading

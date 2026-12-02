@@ -1,5 +1,6 @@
 import 'package:auto_route/auto_route.dart';
 import 'package:copy_with_extension/copy_with_extension.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:clipious/l10n/generated/app_localizations.dart';
@@ -51,6 +52,9 @@ enum HomeDataSource {
     this.showOn = HomeDataSourceAppearance.both,
   });
 
+  static Iterable<HomeDataSource> get availableValues =>
+      kIsWeb ? values.where((source) => source != downloads) : values;
+
   static List<HomeDataSource> defaultSettings() {
     return isTv
         ? [search, subscription, playlist, history, popular, trending]
@@ -87,7 +91,7 @@ enum HomeDataSource {
 
   bool isPermitted(BuildContext context, bool isLoggedIn) {
     return switch (this) {
-      (HomeDataSource.downloads) => !isLinuxDesktop,
+      (HomeDataSource.downloads) => supportsDownloads,
       (HomeDataSource.playlist || HomeDataSource.history) => isLoggedIn,
       (HomeDataSource.searchHistory) =>
         context.read<SettingsCubit>().state.useSearchHistory,

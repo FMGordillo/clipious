@@ -86,7 +86,7 @@ class AppCustomizer extends StatelessWidget {
               ListView(
                 physics: const NeverScrollableScrollPhysics(),
                 shrinkWrap: true,
-                children: HomeDataSource.values
+                children: HomeDataSource.availableValues
                     .where((element) => !state.contains(element))
                     .map(
                       (e) => Row(

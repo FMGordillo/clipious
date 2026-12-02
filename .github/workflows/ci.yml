@@ -23,6 +23,15 @@ jobs:
         run: flutter pub get --enforce-lockfile
       - name: Analyze Dart
         run: dart analyze --no-fatal-warnings lib
+      - name: Build web
+        run: flutter build web --release --no-pub
+      - name: Test browser storage
+        run: flutter test --no-pub --platform chrome test/web
+      - name: Upload web build
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: flickloft-web
+          path: build/web
       - name: Run offline tests
         id: tests
         run: >-

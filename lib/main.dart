@@ -61,11 +61,11 @@ Future<void> main() async {
     );
   });
 
-  HttpOverrides.global = MyHttpOverrides();
+  if (!kIsWeb) HttpOverrides.global = MyHttpOverrides();
 
   WidgetsFlutterBinding.ensureInitialized();
 
-  if (Platform.isLinux) {
+  if (kIsWeb || isLinuxDesktop) {
     MediaKit.ensureInitialized();
   }
 
@@ -103,13 +103,15 @@ Future<void> main() async {
   }
   appRouter = AppRouter(hasServer: hasServer);
 
-  initializeNotifications();
+  if (!kIsWeb) {
+    initializeNotifications();
 
-  try {
-    log.fine("Forcing refresh rate");
-    await FlutterDisplayMode.setHighRefreshRate();
-  } catch (err) {
-    log.severe("failed to set high refresh mode", err);
+    try {
+      log.fine("Forcing refresh rate");
+      await FlutterDisplayMode.setHighRefreshRate();
+    } catch (err) {
+      log.severe("failed to set high refresh mode", err);
+    }
   }
 
   isTv = await isDeviceTv();

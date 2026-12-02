@@ -3,6 +3,7 @@ library app.globals;
 import 'dart:io' show Platform;
 
 import 'package:flutter/animation.dart';
+import 'package:flutter/foundation.dart';
 import 'package:clipious/service.dart';
 import 'package:clipious/utils/file_db.dart';
 import 'package:clipious/utils/interfaces/db.dart';
@@ -11,7 +12,9 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'utils/models/country.dart';
 
 /// Linux desktop: Android-only plugins/features must be fenced with this.
-bool get isLinuxDesktop => Platform.isLinux;
+bool get isLinuxDesktop => !kIsWeb && Platform.isLinux;
+
+bool get supportsDownloads => !kIsWeb && !isLinuxDesktop;
 
 const appName = 'Flickloft';
 

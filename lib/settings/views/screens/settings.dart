@@ -1,4 +1,5 @@
 import 'package:auto_route/auto_route.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:clipious/l10n/generated/app_localizations.dart';
@@ -126,7 +127,7 @@ class SettingsScreen extends StatelessWidget {
                       title: Text(locals.videoPlayer),
                       description: Text(
                         List.of([
-                          locals.useDash,
+                          if (!kIsWeb) locals.useDash,
                           locals.useProxy,
                           locals.autoplayVideoOnLoad,
                           locals.subtitles,
@@ -139,19 +140,20 @@ class SettingsScreen extends StatelessWidget {
                       ),
                       onPressed: openVideoPlayerSettings,
                     ),
-                    SettingsTile.navigation(
-                      leading: const Icon(Icons.notifications_outlined),
-                      title: Text(locals.notifications),
-                      description: Text(
-                        state.backgroundNotifications
-                            ? locals.foregroundServiceNotificationContent(
-                                state.backgroundNotificationFrequency
-                                    .toString(),
-                              )
-                            : locals.notificationsDescription,
+                    if (!kIsWeb)
+                      SettingsTile.navigation(
+                        leading: const Icon(Icons.notifications_outlined),
+                        title: Text(locals.notifications),
+                        description: Text(
+                          state.backgroundNotifications
+                              ? locals.foregroundServiceNotificationContent(
+                                  state.backgroundNotificationFrequency
+                                      .toString(),
+                                )
+                              : locals.notificationsDescription,
+                        ),
+                        onPressed: openNotificationSettings,
                       ),
-                      onPressed: openNotificationSettings,
-                    ),
                     SettingsTile.navigation(
                       leading: const Icon(Icons.palette_outlined),
                       title: Text(locals.appearance),

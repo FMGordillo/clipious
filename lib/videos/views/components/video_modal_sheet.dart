@@ -1,4 +1,5 @@
 import 'package:clipious/videos/models/video.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:clipious/globals.dart';
@@ -110,16 +111,17 @@ class VideoModalSheet extends StatelessWidget {
                 Text(locals.playNext),
               ],
             ),
-            Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                IconButton.filledTonal(
-                  onPressed: () => downloadVideo(context),
-                  icon: const Icon(Icons.download),
-                ),
-                Text(locals.download),
-              ],
-            ),
+            if (!kIsWeb)
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton.filledTonal(
+                    onPressed: () => downloadVideo(context),
+                    icon: const Icon(Icons.download),
+                  ),
+                  Text(locals.download),
+                ],
+              ),
             Column(
               mainAxisSize: MainAxisSize.min,
               children: [

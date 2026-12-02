@@ -5,6 +5,7 @@ import 'package:clipious/l10n/generated/app_localizations.dart';
 import 'package:clipious/settings/states/settings.dart';
 import 'package:clipious/utils/bug_report.dart';
 import 'package:clipious/utils/models/pending_crash.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -105,8 +106,9 @@ class _BugReportDialogState extends State<_BugReportDialog> {
     final body = buildIssueBody(
       appVersion: packageInfo.version,
       buildNumber: packageInfo.buildNumber,
-      platform:
-          '${Platform.operatingSystem} ${Platform.operatingSystemVersion}',
+      platform: kIsWeb
+          ? 'Web'
+          : '${Platform.operatingSystem} ${Platform.operatingSystemVersion}',
       description: description,
       error: crash?.error,
       stackTrace: crash?.stackTrace,

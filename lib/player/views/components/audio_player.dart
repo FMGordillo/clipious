@@ -9,6 +9,7 @@ import 'package:clipious/settings/states/settings.dart';
 import 'package:clipious/videos/models/video.dart';
 import 'package:clipious/videos/views/components/offline_video_thumbnail.dart';
 import 'package:clipious/videos/views/components/video_thumbnail.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -33,7 +34,7 @@ class AudioPlayer extends StatelessWidget {
     var settings = context.read<SettingsCubit>();
     final initial = AudioPlayerState(offlineVideo: offlineVideo, video: video);
 
-    if (isLinuxDesktop) {
+    if (kIsWeb || isLinuxDesktop) {
       return BlocProvider(
         create: (context) => LinuxAudioPlayerCubit(initial, player, settings),
         child: BlocBuilder<LinuxAudioPlayerCubit, AudioPlayerState>(

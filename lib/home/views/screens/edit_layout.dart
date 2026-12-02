@@ -230,7 +230,7 @@ class SourceSwitcher extends StatelessWidget {
     return DropdownButton<HomeDataSource>(
       style: textStyle ?? textTheme.labelSmall,
       value: source,
-      items: HomeDataSource.values
+      items: HomeDataSource.availableValues
           .where((element) => big ? element.big : element.small)
           // .where((e) => e == source || layout.bigSource != e && !layout.smallSources.contains(e))
           .map((e) {
