@@ -25,3 +25,18 @@ String resolveInvidiousWebUrl(String url, String serverUrl) {
   }
   return target.toString();
 }
+
+String? resolveInvidiousWebDashUrl(String? url, String serverUrl) {
+  if (url == null || Uri.parse(serverUrl).origin != Uri.base.origin) {
+    return null;
+  }
+  final target = Uri.parse(resolveInvidiousWebUrl(url, serverUrl));
+  if (target.origin != Uri.base.origin) return null;
+  final query = target.query
+      .split('&')
+      .where(
+        (parameter) =>
+            parameter.isNotEmpty && parameter.split('=').first != 'local',
+      );
+  return target.replace(query: [...query, 'local=true'].join('&')).toString();
+}

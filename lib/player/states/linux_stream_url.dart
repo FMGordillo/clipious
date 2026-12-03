@@ -28,6 +28,17 @@ Future<LinuxVideoSources?> resolveLinuxVideoSources(
   );
 }
 
+Future<String?> resolveWebVideoManifest(Video video) async {
+  final server = await db.getCurrentlySelectedServer();
+  if (Uri.parse(server.url).origin != Uri.base.origin) return null;
+  final hls = video.hlsUrl;
+  if (hls != null) {
+    final url = resolveInvidiousWebUrl(hls, server.url);
+    return Uri.parse(url).origin == Uri.base.origin ? url : null;
+  }
+  return resolveInvidiousWebDashUrl(video.dashUrl, server.url);
+}
+
 LinuxVideoSources? _resolveVideoSources(
   Video video,
   Server server,

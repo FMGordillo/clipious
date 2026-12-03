@@ -93,6 +93,25 @@ void main() {
     expect((await reopened.getCurrentlySelectedServer()).url, server.url);
   });
 
+  test('web DASH asks Invidious to proxy manifest segments', () {
+    final origin = Uri.base.origin;
+    const path = '/api/manifest/dash/id/video';
+    const query = 'token=a%2Fb%3D&tag=1&tag=2';
+    expect(
+      resolveInvidiousWebDashUrl(
+        'https://invidious.example$path?$query&local=false',
+        origin,
+      ),
+      '$origin$path?$query&local=true',
+    );
+    expect(resolveInvidiousWebDashUrl(path, origin), '$origin$path?local=true');
+    expect(resolveInvidiousWebDashUrl(null, origin), isNull);
+    expect(
+      resolveInvidiousWebDashUrl(path, 'https://invidious.example'),
+      isNull,
+    );
+  });
+
   test('video GET avoids a CORS preflight on web', () async {
     db = await SembastSqfDb.createInMemory();
     addTearDown(() async => await db.close());
