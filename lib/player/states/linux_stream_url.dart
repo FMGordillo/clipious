@@ -1,7 +1,9 @@
 import 'package:clipious/globals.dart';
 import 'package:clipious/settings/models/db/server.dart';
+import 'package:clipious/utils/invidious_web_url.dart';
 import 'package:clipious/videos/models/adaptive_format.dart';
 import 'package:clipious/videos/models/video.dart';
+import 'package:flutter/foundation.dart';
 
 final _googleCdnRegex = RegExp(r'https://(.+)googlevideo.com/');
 final _mimeCodec = RegExp(r'codecs\s*=\s*"?([\w]+)');
@@ -129,7 +131,9 @@ LinuxStream _absolute(
   if (appendLocal && useProxy) {
     url += url.contains('?') ? '&local=true' : '?local=true';
   }
-  if (!url.startsWith('http')) {
+  if (kIsWeb) {
+    url = resolveInvidiousWebUrl(url, server.url);
+  } else if (!url.startsWith('http')) {
     url = '${server.url}$url';
   }
   return (url: url, headers: server.headersForUrl(url));

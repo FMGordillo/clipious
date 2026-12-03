@@ -1,7 +1,9 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:clipious/globals.dart';
 import 'package:clipious/settings/models/db/server.dart';
+import 'package:clipious/utils/invidious_web_url.dart';
 import 'package:clipious/utils/states/thumbnail.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -50,9 +52,13 @@ class Thumbnail extends StatelessWidget {
                     } else {
                       final cubit = context.read<ThumbnailCubit>();
 
-                      final url = state.selected!.startsWith('/')
-                          ? server.data!.url + state.selected!
-                          : state.selected!;
+                      final selected = state.selected!;
+                      final serverUrl = server.data!.url;
+                      final url = kIsWeb
+                          ? resolveInvidiousWebUrl(selected, serverUrl)
+                          : selected.startsWith('/')
+                          ? serverUrl + selected
+                          : selected;
 
                       return CachedNetworkImage(
                         key: ValueKey(url),

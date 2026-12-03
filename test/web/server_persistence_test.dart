@@ -6,7 +6,9 @@ import 'package:clipious/globals.dart';
 import 'package:clipious/home/models/db/home_layout.dart';
 import 'package:clipious/service.dart';
 import 'package:clipious/settings/models/db/server.dart';
+import 'package:clipious/settings/states/add_server.dart';
 import 'package:clipious/settings/states/server_settings.dart';
+import 'package:clipious/utils/invidious_web_url.dart';
 import 'package:clipious/utils/sembast_sqflite_database.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -22,6 +24,37 @@ class _TokenLoginService extends Service {
 }
 
 void main() {
+  test('add server starts with the editable browser origin', () {
+    final settings = AddServerCubit(const AddServerState());
+    addTearDown(settings.close);
+    expect(settings.urlController.text, Uri.base.origin);
+    expect(settings.state.valid, isTrue);
+    settings.urlController.text = 'https://';
+    expect(settings.state.valid, isFalse);
+  });
+
+  test('same-origin Invidious assets stay on the app host', () {
+    final origin = Uri.base.origin;
+    const other = 'https://invidious.example';
+    for (final path in [
+      '/vi/video/mqdefault.jpg',
+      '/videoplayback?signature=a%2Fb%3D&x=1&x=2',
+      '/api/manifest/hls_variant/video/index.m3u8',
+      '/companion/videoplayback',
+    ]) {
+      expect(resolveInvidiousWebUrl('$other$path', origin), '$origin$path');
+      expect(resolveInvidiousWebUrl(path, origin), '$origin$path');
+      expect(resolveInvidiousWebUrl('$other$path', other), '$other$path');
+    }
+    for (final url in [
+      'https://rr1.googlevideo.com/videoplayback?sig=a%2Fb',
+      'https://yt3.ggpht.com/avatar',
+      '$other/unrelated',
+    ]) {
+      expect(resolveInvidiousWebUrl(url, origin), url);
+    }
+  });
+
   test('selected server survives reopening the browser database', () async {
     const server = Server(url: 'https://invidious.example');
     final database = await SembastSqfDb.create();
