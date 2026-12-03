@@ -1954,6 +1954,7 @@ class VideoRoute extends PageRouteInfo<VideoRouteArgs> {
   }) : super(
          VideoRoute.name,
          args: VideoRouteArgs(key: key, videoId: videoId, playNow: playNow),
+         rawPathParams: {'videoId': videoId},
          initialChildren: children,
          argsEquality: false,
        );
@@ -1963,7 +1964,10 @@ class VideoRoute extends PageRouteInfo<VideoRouteArgs> {
   static PageInfo page = PageInfo(
     name,
     builder: (data) {
-      final args = data.argsAs<VideoRouteArgs>();
+      final pathParams = data.inheritedPathParams;
+      final args = data.argsAs<VideoRouteArgs>(
+        orElse: () => VideoRouteArgs(videoId: pathParams.getString('videoId')),
+      );
       return VideoScreen(
         key: args.key,
         videoId: args.videoId,
@@ -1990,20 +1994,40 @@ class VideoRouteArgs {
 
 /// generated route for
 /// [WelcomeWizardScreen]
-class WelcomeWizardRoute extends PageRouteInfo<void> {
-  const WelcomeWizardRoute({List<PageRouteInfo>? children})
-    : super(
-        WelcomeWizardRoute.name,
-        initialChildren: children,
-        argsEquality: false,
-      );
+class WelcomeWizardRoute extends PageRouteInfo<WelcomeWizardRouteArgs> {
+  WelcomeWizardRoute({
+    Key? key,
+    VoidCallback? onComplete,
+    List<PageRouteInfo>? children,
+  }) : super(
+         WelcomeWizardRoute.name,
+         args: WelcomeWizardRouteArgs(key: key, onComplete: onComplete),
+         initialChildren: children,
+         argsEquality: false,
+       );
 
   static const String name = 'WelcomeWizardRoute';
 
   static PageInfo page = PageInfo(
     name,
     builder: (data) {
-      return const WelcomeWizardScreen();
+      final args = data.argsAs<WelcomeWizardRouteArgs>(
+        orElse: () => const WelcomeWizardRouteArgs(),
+      );
+      return WelcomeWizardScreen(key: args.key, onComplete: args.onComplete);
     },
   );
+}
+
+class WelcomeWizardRouteArgs {
+  const WelcomeWizardRouteArgs({this.key, this.onComplete});
+
+  final Key? key;
+
+  final VoidCallback? onComplete;
+
+  @override
+  String toString() {
+    return 'WelcomeWizardRouteArgs{key: $key, onComplete: $onComplete}';
+  }
 }

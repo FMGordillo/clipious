@@ -5,12 +5,14 @@ class PlayButton extends StatelessWidget {
   final bool hasAudio;
   final Function(bool isAudio) onPressed;
   final IconData? icon;
+  final bool popOnPlay;
 
   const PlayButton({
     super.key,
     required this.onPressed,
     this.icon,
     this.hasAudio = true,
+    this.popOnPlay = true,
   });
 
   @override
@@ -25,7 +27,7 @@ class PlayButton extends StatelessWidget {
             child: IconButton(
               onPressed: () {
                 onPressed(true);
-                AutoRouter.of(context).maybePop();
+                if (popOnPlay) AutoRouter.of(context).maybePop();
               },
               style: ButtonStyle(
                 backgroundColor: WidgetStateProperty.resolveWith(
@@ -39,7 +41,7 @@ class PlayButton extends StatelessWidget {
         IconButton(
           onPressed: () {
             onPressed(false);
-            AutoRouter.of(context).maybePop();
+            if (popOnPlay) AutoRouter.of(context).maybePop();
           },
           style: ButtonStyle(
             backgroundColor: WidgetStateColor.resolveWith(

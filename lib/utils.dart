@@ -1,6 +1,7 @@
 import 'dart:io' show Platform;
 import 'dart:math';
 
+import 'package:clipious/router.dart';
 import 'package:clipious/settings/models/db/settings.dart';
 import 'package:device_info_plus/device_info_plus.dart';
 import 'package:flutter/foundation.dart';
@@ -113,6 +114,9 @@ void showSharingSheet(
 }) {
   var locals = AppLocalizations.of(context)!;
 
+  final webShareUrl = kIsWeb && links is Video
+      ? webVideoUrl(Uri.base, links.videoId)
+      : null;
   bool shareWithTimestamp = false;
   Future<Duration?> getTimestamp() async {
     if (shareWithTimestamp) {
@@ -135,12 +139,22 @@ void showSharingSheet(
           }
 
           return SizedBox(
-            height: showTimestampOption ? 200 : 150,
+            height:
+                (showTimestampOption ? 200 : 150) +
+                (webShareUrl != null ? 50 : 0),
             width: double.infinity,
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
+                if (webShareUrl != null)
+                  FilledButton.tonal(
+                    onPressed: () {
+                      SharePlus.instance.share(ShareParams(uri: webShareUrl));
+                      Navigator.of(context).pop();
+                    },
+                    child: Text(appName),
+                  ),
                 FilledButton.tonal(
                   child: Text(locals.shareInvidiousLink),
                   onPressed: () async {
