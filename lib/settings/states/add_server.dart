@@ -1,4 +1,5 @@
 import 'package:bloc/bloc.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:clipious/settings/models/errors/server_already_exists.dart';
@@ -11,12 +12,13 @@ part 'add_server.freezed.dart';
 
 class AddServerCubit extends Cubit<AddServerState> {
   final TextEditingController urlController = TextEditingController(
-    text: 'https://',
+    text: kIsWeb ? Uri.base.origin : 'https://',
   );
   final TextEditingController headerNameController = TextEditingController();
   final TextEditingController headerValueController = TextEditingController();
 
   AddServerCubit(super.initialState) {
+    if (kIsWeb) emit(state.copyWith(valid: validUrl));
     urlController.addListener(() {
       emit(state.copyWith(valid: validUrl));
     });
