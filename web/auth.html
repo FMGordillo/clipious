@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flickloft sign-in</title>
+<p>Return to Flickloft to finish signing in. You can close this tab.</p>
+<script>
+  const callback = new URL(window.location.href);
+  if (callback.searchParams.get('state') && callback.searchParams.get('token')) {
+    history.replaceState(null, '', callback.pathname);
+    localStorage.setItem('flutter-web-auth-2', callback.href);
+    window.close();
+  }
+</script>

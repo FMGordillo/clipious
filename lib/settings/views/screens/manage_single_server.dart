@@ -38,6 +38,7 @@ class ManageSingleServerScreen extends StatelessWidget {
       useRootNavigator: false,
       builder: (BuildContext context) {
         return AlertDialog(
+          scrollable: kIsWeb,
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
@@ -163,18 +164,23 @@ class ManageSingleServerScreen extends StatelessWidget {
           bool isLoggedIn =
               (server.authToken != null && server.authToken!.isNotEmpty) ||
               (server.sidCookie != null && server.sidCookie!.isNotEmpty);
+          final compact = kIsWeb && MediaQuery.sizeOf(context).width < phoneMax;
           return Scaffold(
-            appBar: AppBar(title: Text(server.url)),
+            appBar: AppBar(
+              title: Text(server.url, overflow: TextOverflow.ellipsis),
+            ),
             backgroundColor: colorScheme.surface,
             body: SafeArea(
               bottom: false,
               child: SettingsList(
+                platform: kIsWeb ? DevicePlatform.android : null,
                 lightTheme: theme,
                 darkTheme: theme,
                 sections: [
                   SettingsSection(
                     tiles: [
                       SettingsTile.switchTile(
+                        compact: compact,
                         initialValue: server.inUse,
                         onToggle: cubit.useServer,
                         title: Text(locals.useThisServer),
@@ -182,25 +188,34 @@ class ManageSingleServerScreen extends StatelessWidget {
                       ),
                     ],
                   ),
-                  if (!kIsWeb)
-                    SettingsSection(
-                      title: Text(locals.authentication),
-                      tiles: [
-                        SettingsTile(
-                          leading: server.authToken?.isNotEmpty ?? false
-                              ? const Icon(Icons.check)
-                              : const Icon(Icons.token),
-                          enabled: !isLoggedIn && !state.hasBasicAuth,
-                          title: Text(locals.tokenLogin),
-                          value: Text(
-                            server.authToken?.isNotEmpty ?? false
-                                ? locals.loggedIn
-                                : locals.tokenLoginDescription,
-                          ),
-                          onPressed: (context) async {
-                            await cubit.logInWithToken();
-                          },
+                  SettingsSection(
+                    title: Text(locals.authentication),
+                    tiles: [
+                      SettingsTile(
+                        compact: compact,
+                        leading: server.authToken?.isNotEmpty ?? false
+                            ? const Icon(Icons.check)
+                            : const Icon(Icons.token),
+                        enabled: !isLoggedIn && !state.hasBasicAuth,
+                        title: Text(locals.tokenLogin),
+                        value: Text(
+                          server.authToken?.isNotEmpty ?? false
+                              ? locals.loggedIn
+                              : locals.tokenLoginDescription,
                         ),
+                        onPressed: (context) async {
+                          try {
+                            await cubit.logInWithToken();
+                          } catch (_) {
+                            if (context.mounted) {
+                              showAlertDialog(context, locals.tokenLogin, [
+                                Text(locals.error),
+                              ]);
+                            }
+                          }
+                        },
+                      ),
+                      if (!kIsWeb)
                         SettingsTile(
                           leading: server.sidCookie?.isNotEmpty ?? false
                               ? const Icon(Icons.check)
@@ -214,14 +229,15 @@ class ManageSingleServerScreen extends StatelessWidget {
                           ),
                           onPressed: showLogInWithCookiesDialog,
                         ),
-                        SettingsTile(
-                          leading: const Icon(Icons.exit_to_app),
-                          enabled: isLoggedIn,
-                          title: Text(locals.logout),
-                          onPressed: (context) => cubit.logOut(),
-                        ),
-                      ],
-                    ),
+                      SettingsTile(
+                        compact: compact,
+                        leading: const Icon(Icons.exit_to_app),
+                        enabled: isLoggedIn,
+                        title: Text(locals.logout),
+                        onPressed: (context) => cubit.logOut(),
+                      ),
+                    ],
+                  ),
                   SettingsSection(
                     title: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -244,6 +260,7 @@ class ManageSingleServerScreen extends StatelessWidget {
                         }
 
                         return SettingsTile(
+                          compact: compact,
                           title: Text(k),
                           description: Text(value),
                           trailing: IconButton(
@@ -253,11 +270,13 @@ class ManageSingleServerScreen extends StatelessWidget {
                         );
                       }),
                       SettingsTile(
+                        compact: compact,
                         title: Text(locals.addBasicAuth),
                         leading: const Icon(Icons.key),
                         onPressed: showBasicAuthDialog,
                       ),
                       SettingsTile(
+                        compact: compact,
                         title: Text(locals.addHeader),
                         leading: const Icon(Icons.add),
                         onPressed: showAddHeaderDialog,
@@ -268,6 +287,7 @@ class ManageSingleServerScreen extends StatelessWidget {
                     title: const Text(''),
                     tiles: [
                       SettingsTile(
+                        compact: compact,
                         enabled: state.canDelete,
                         onPressed: (context) async {
                           await cubit.deleteServer();

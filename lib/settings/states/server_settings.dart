@@ -9,6 +9,7 @@ part 'server_settings.freezed.dart';
 
 class ServerSettingsCubit extends Cubit<ServerSettingsState> {
   final AppCubit app;
+  bool _loggingIn = false;
 
   ServerSettingsCubit(super.initialState, this.app) {
     canDelete();
@@ -52,13 +53,19 @@ class ServerSettingsCubit extends Cubit<ServerSettingsState> {
   }
 
   Future<void> logInWithToken() async {
-    var s = state.server.copyWith();
-    await service.logIn(s.url);
-    Server server = db.getServer(s.url)!;
-    emit(state.copyWith(server: s));
-    // we only refresh the app if the app is currently on this server
-    if (app.state.server?.url == server.url) {
-      app.setServer(server.copyWith());
+    if (_loggingIn) return;
+    _loggingIn = true;
+    final url = state.server.url;
+    try {
+      await service.logIn(url);
+      final server = db.getServer(url);
+      if (server == null) return;
+      if (!isClosed) emit(state.copyWith(server: server));
+      if (app.state.server?.url == url) {
+        app.setServer(server);
+      }
+    } finally {
+      _loggingIn = false;
     }
   }
 
