@@ -21,6 +21,8 @@ import 'package:wakelock_plus/wakelock_plus.dart';
 
 import 'native_player_command_stub.dart'
     if (dart.library.io) 'native_player_command.dart';
+import 'web_adaptive_player_stub.dart'
+    if (dart.library.js_interop) 'web_adaptive_player.dart';
 
 final _log = Logger('LinuxVideoPlayer');
 
@@ -53,6 +55,7 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
   int _subtitleRequest = 0;
   int? _resumeSubtitle;
   LinuxVideoSources? _sources;
+  WebAdaptivePlayer? _webAdaptivePlayer;
   Map<String, String> _dashAudioLabels = {};
   bool _changingQuality = false;
   bool _manualManifestQuality = false;
@@ -209,7 +212,13 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
     _errorSub?.cancel();
     _widthSub?.cancel();
     _heightSub?.cancel();
-    mkPlayer.dispose();
+    final webAdaptivePlayer = _webAdaptivePlayer;
+    _webAdaptivePlayer = null;
+    if (webAdaptivePlayer == null) {
+      mkPlayer.dispose();
+    } else {
+      unawaited(webAdaptivePlayer.dispose().whenComplete(mkPlayer.dispose));
+    }
   }
 
   @override
@@ -224,6 +233,12 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
     _externalVideoSelected = false;
     _initialDashCodec = null;
     _clearQualitySwitch();
+    final previousAdaptivePlayer = _webAdaptivePlayer;
+    if (previousAdaptivePlayer != null) {
+      await previousAdaptivePlayer.dispose();
+      if (isClosed || subtitleRequest != _subtitleRequest) return;
+      _webAdaptivePlayer = null;
+    }
     if (player.state.isAudio) {
       return;
     }
@@ -248,6 +263,16 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
       }
     }
 
+    if (kIsWeb && await _openWebManifest(video, startAt, subtitleRequest)) {
+      if (isClosed || subtitleRequest != _subtitleRequest) return;
+      await _restorePlaybackSpeed();
+      if (isClosed || subtitleRequest != _subtitleRequest) return;
+      super.playVideo(offline);
+      _captions = video.captions;
+      _restoreSubtitle();
+      return;
+    }
+    if (isClosed || subtitleRequest != _subtitleRequest) return;
     final useDash = !kIsWeb && settings.state.useDash;
     final sources = await resolveLinuxVideoSources(video, useDash: useDash);
     if (isClosed || subtitleRequest != _subtitleRequest) return;
@@ -281,10 +306,7 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
     if (startAt != null && startAt > Duration.zero) {
       await mkPlayer.seek(startAt);
     }
-    if (settings.state.rememberPlayBackSpeed) {
-      await mkPlayer.setRate(settings.state.lastSpeed);
-      _rate = settings.state.lastSpeed;
-    }
+    await _restorePlaybackSpeed();
     super.playVideo(offline);
     if (isClosed || subtitleRequest != _subtitleRequest) return;
     _sources = sources;
@@ -293,6 +315,38 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
     if (audioLabels != null) {
       final labels = await audioLabels;
       if (identical(sources, _sources)) _dashAudioLabels = labels;
+    }
+  }
+
+  Future<bool> _openWebManifest(
+    Video video,
+    Duration? startAt,
+    int request,
+  ) async {
+    final manifest = await resolveWebVideoManifest(video);
+    if (manifest == null || isClosed || request != _subtitleRequest) {
+      return false;
+    }
+    final adaptivePlayer = WebAdaptivePlayer.create(mkPlayer);
+    if (adaptivePlayer == null) return false;
+    _webAdaptivePlayer = adaptivePlayer;
+    try {
+      await adaptivePlayer.load(manifest, startAt, hls: video.hlsUrl != null);
+      if (!isClosed && request == _subtitleRequest) await mkPlayer.play();
+      return true;
+    } catch (error) {
+      if (isClosed || request != _subtitleRequest) return false;
+      _log.warning('Could not open adaptive stream; trying fallback', error);
+      await adaptivePlayer.dispose();
+      if (request == _subtitleRequest) _webAdaptivePlayer = null;
+      return false;
+    }
+  }
+
+  Future<void> _restorePlaybackSpeed() async {
+    if (settings.state.rememberPlayBackSpeed) {
+      await mkPlayer.setRate(settings.state.lastSpeed);
+      _rate = settings.state.lastSpeed;
     }
   }
 
@@ -372,6 +426,8 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
 
   @override
   List<String> getVideoTracks() {
+    final adaptivePlayer = _webAdaptivePlayer;
+    if (adaptivePlayer != null) return adaptivePlayer.qualities;
     final sources = _sources;
     if (sources == null || _changingQuality) return [];
     final manifest = _manifestVideoTracks;
@@ -424,6 +480,8 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
 
   @override
   int selectedVideoTrack() {
+    final adaptivePlayer = _webAdaptivePlayer;
+    if (adaptivePlayer != null) return adaptivePlayer.selectedQuality;
     final sources = _sources;
     if (sources == null) return -1;
     if (sources.progressive.isNotEmpty) {
@@ -450,6 +508,11 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
   Future<void> selectVideoTrack(int index) async {
     final tracks = getVideoTracks();
     if (index < 0 || index >= tracks.length || index == selectedVideoTrack()) {
+      return;
+    }
+    final adaptivePlayer = _webAdaptivePlayer;
+    if (adaptivePlayer != null) {
+      adaptivePlayer.selectQuality(index);
       return;
     }
     final sources = _sources!;
