@@ -267,12 +267,14 @@ class PlayerCubit extends Cubit<PlayerState> with WidgetsBindingObserver {
           _publishCurrentMediaItem();
         }
       }
-      BackButtonInterceptor.add(
-        handleBackButton,
-        name: 'miniPlayer',
-        zIndex: 2,
-        ifNotYetIntercepted: true,
-      );
+      if (!kIsWeb) {
+        BackButtonInterceptor.add(
+          handleBackButton,
+          name: 'miniPlayer',
+          zIndex: 2,
+          ifNotYetIntercepted: true,
+        );
+      }
     } else if (isTv && state.videos.isNotEmpty) {
       await switchToVideo(state.videos[0]);
       generatePlayQueue();
