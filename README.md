@@ -253,8 +253,13 @@ origins, the instance must allow the app's origin via CORS for API requests and
 any media requests sent through it. Use an HTTPS instance when hosting the app
 over HTTPS. Playback uses browser-compatible progressive streams or HLS.
 
-Downloads, Invidious account sign-in, and background notifications are not
-available on the web.
+To sign in, open **Settings → Manage servers**, select your server, and choose
+**Log in with token**. Allow the browser to open Invidious in a new tab so you
+can sign in and approve access. Serve `auth.html` alongside the app's
+`index.html` without logging the callback's query string. The instance's API
+CORS policy must allow the `Authorization` header for signed-in requests and
+`DELETE` for actions such as unsubscribing. Cookie login, downloads, and
+background notifications are not available on the web.
 
 ### Translations
 

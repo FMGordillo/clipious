@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_web_auth_2/flutter_web_auth_2.dart';
@@ -240,27 +241,57 @@ class Service {
     }
   }
 
-  Future<String?> logIn(String serverUrl) async {
-    String url =
-        '$serverUrl/authorize_token?scopes=:feed,:subscriptions*,:playlists*,:history*&callback_url=clipious-auth://';
+  Future<String> logIn(String serverUrl) async {
+    const callbackScheme = 'clipious-auth';
+    final random = kIsWeb ? Random.secure() : null;
+    final callback = random == null
+        ? null
+        : Uri.base
+              .resolve('auth.html')
+              .replace(
+                queryParameters: {
+                  'state': base64UrlEncode(
+                    List.generate(24, (_) => random.nextInt(256)),
+                  ),
+                },
+              );
+    final url = Uri.parse('$serverUrl/authorize_token').replace(
+      queryParameters: {
+        'scopes': ':feed,:subscriptions*,:playlists*,:history*',
+        'callback_url': callback?.toString() ?? '$callbackScheme://',
+      },
+    );
     final result = await FlutterWebAuth2.authenticate(
-      url: url,
-      callbackUrlScheme: 'clipious-auth',
+      url: url.toString(),
+      callbackUrlScheme: callbackScheme,
     );
 
-    final token = Uri.parse(result).queryParameters['token'];
+    final response = Uri.parse(result);
+    if (callback != null &&
+        (response.scheme != callback.scheme ||
+            response.origin != callback.origin ||
+            response.path != callback.path ||
+            response.queryParameters['state'] !=
+                callback.queryParameters['state'])) {
+      throw InvidiousServiceError('Invalid login callback');
+    }
+    final token = response.queryParameters['token'];
+    if (token == null || token.isEmpty) {
+      throw InvidiousServiceError('Missing login token');
+    }
+    final authToken = Uri.decodeComponent(token);
 
     Server? server = db.getServer(serverUrl);
 
     if (server != null) {
-      server = server.copyWith(authToken: Uri.decodeComponent(token ?? ''));
+      server = server.copyWith(authToken: authToken);
 
       await db.upsertServer(server);
       if (server.inUse) {
         fileDb.useServer(server);
       }
 
-      return server.authToken;
+      return authToken;
     } else {
       throw InvidiousServiceError('logging in to deleted server');
     }
