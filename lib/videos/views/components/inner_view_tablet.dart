@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:clipious/l10n/generated/app_localizations.dart';
@@ -68,6 +69,7 @@ class VideoTabletInnerView extends StatelessWidget {
                       PlayButton(
                         icon: restart ? Icons.refresh : null,
                         hasAudio: !(video.liveNow ?? false),
+                        popOnPlay: !kIsWeb,
                         onPressed: restart
                             ? cubit.restartVideo
                             : cubit.playVideo,

@@ -1,5 +1,6 @@
 // import 'package:video_player/video_player.dart';
 import 'package:auto_route/auto_route.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_fadein/flutter_fadein.dart';
@@ -20,19 +21,16 @@ import 'package:clipious/videos/views/components/video_share_button.dart';
 import '../../../player/states/player.dart';
 import '../../../utils.dart';
 
-class VideoRouteArguments {
-  final String videoId;
-  bool? playNow;
-
-  VideoRouteArguments({@pathParam required this.videoId, this.playNow});
-}
-
 @RoutePage()
 class VideoScreen extends StatelessWidget {
   final String videoId;
   final bool? playNow;
 
-  const VideoScreen({super.key, required this.videoId, this.playNow});
+  const VideoScreen({
+    super.key,
+    @pathParam required this.videoId,
+    this.playNow,
+  });
 
   void downloadVideo(BuildContext context, VideoState state) {
     var cubit = context.read<VideoCubit>();
@@ -100,7 +98,7 @@ class VideoScreen extends StatelessWidget {
             settings.state.autoplayVideoOnLoad &&
             previous.video != current.video,
         listener: (context, state) {
-          AutoRouter.of(context).maybePop();
+          if (!kIsWeb) AutoRouter.of(context).maybePop();
           context.read<VideoCubit>().playVideo(false);
         },
         builder: (context, videoState) {

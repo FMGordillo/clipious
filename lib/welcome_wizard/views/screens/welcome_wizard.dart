@@ -14,7 +14,9 @@ import '../../../settings/models/db/server.dart';
 
 @RoutePage()
 class WelcomeWizardScreen extends StatelessWidget {
-  const WelcomeWizardScreen({super.key});
+  final VoidCallback? onComplete;
+
+  const WelcomeWizardScreen({super.key, this.onComplete});
 
   @override
   Widget build(BuildContext context) {
@@ -63,11 +65,14 @@ class WelcomeWizardScreen extends StatelessWidget {
                       padding: const EdgeInsets.all(8.0),
                       child: FilledButton.tonal(
                         onPressed: server != null
-                            ? () {
-                                AutoRouter.of(context)
-                                    .replace(const MainRoute())
-                                    .then((value) => cubit.getSelectedServer());
-                              }
+                            ? onComplete ??
+                                  () {
+                                    AutoRouter.of(context)
+                                        .replace(const MainRoute())
+                                        .then(
+                                          (value) => cubit.getSelectedServer(),
+                                        );
+                                  }
                             : null,
                         child: Text(locals.startUsingClipious),
                       ),

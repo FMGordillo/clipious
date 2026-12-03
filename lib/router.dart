@@ -102,6 +102,15 @@ const downloadsPath = 'downloads';
 const searchHistoryPath = 'searchHistory';
 const searchPath = 'search';
 const videoPath = 'video/:videoId';
+Uri webVideoUrl(Uri appUrl, String videoId) => Uri(
+  scheme: appUrl.scheme,
+  host: appUrl.host,
+  port: appUrl.port,
+  path: appUrl.path,
+  fragment:
+      '/${videoPath.replaceFirst(':videoId', Uri.encodeComponent(videoId))}',
+);
+
 const infoPath = 'info';
 const channelsPath = 'channels';
 const recommendedVideoPath = 'recommended';
@@ -182,8 +191,12 @@ class AppRouter extends RootStackRouter {
                 AutoRoute(
                   page: VideoRoute.page,
                   path: videoPath,
+                  usesPathAsKey: kIsWeb,
                   children: [
-                    AutoRoute(page: VideoInfoRoute.page, path: infoPath),
+                    AutoRoute(
+                      page: VideoInfoRoute.page,
+                      path: kIsWeb ? '' : infoPath,
+                    ),
                     AutoRoute(
                       page: RecommendedRoute.page,
                       path: recommendedVideoPath,
@@ -273,8 +286,16 @@ class AppRouter extends RootStackRouter {
     } on NoServerSelected {
       if (isTv) {
         resolver.redirectUntil(const TvWelcomeWizardRoute(), replace: true);
+      } else if (kIsWeb &&
+          resolver.route.flattened.any(
+            (route) => route.name == VideoRoute.name,
+          )) {
+        resolver.redirectUntil(
+          WelcomeWizardRoute(onComplete: resolver.next),
+          replace: true,
+        );
       } else {
-        resolver.redirectUntil(const WelcomeWizardRoute(), replace: true);
+        resolver.redirectUntil(WelcomeWizardRoute(), replace: true);
       }
     } catch (e, stacktrace) {
       log.severe(
@@ -285,7 +306,7 @@ class AppRouter extends RootStackRouter {
       if (isTv) {
         resolver.redirectUntil(const TvWelcomeWizardRoute(), replace: true);
       } else {
-        resolver.redirectUntil(const WelcomeWizardRoute(), replace: true);
+        resolver.redirectUntil(WelcomeWizardRoute(), replace: true);
       }
     }
     // TODO: implement onNavigation
