@@ -5,6 +5,7 @@ import 'package:clipious/router.dart';
 import 'package:clipious/utils/views/components/text_linkified.dart';
 import 'package:clipious/utils/views/components/thumbnail.dart';
 import 'package:clipious/videos/models/video.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:clipious/l10n/generated/app_localizations.dart';
@@ -40,6 +41,7 @@ class SingleCommentView extends StatelessWidget {
       child: BlocBuilder<SingleCommentCubit, SingleCommentState>(
         builder: (context, state) {
           var cubit = context.read<SingleCommentCubit>();
+          final creatorThumbnail = state.comment.creatorHeart?.creatorThumbnail;
           return Padding(
             padding: const EdgeInsets.all(8.0),
             child: Row(
@@ -102,17 +104,24 @@ class SingleCommentView extends StatelessWidget {
                                         padding: const EdgeInsets.symmetric(
                                           horizontal: 8.0,
                                         ),
-                                        child: Image(
-                                          image: NetworkImage(
-                                            state
-                                                    .comment
-                                                    .creatorHeart
-                                                    ?.creatorThumbnail ??
-                                                '',
-                                          ),
-                                          width: 15,
-                                          height: 15,
-                                        ),
+                                        child: kIsWeb
+                                            ? Thumbnail(
+                                                thumbnails: [
+                                                  if (creatorThumbnail != null)
+                                                    creatorThumbnail,
+                                                ],
+                                                width: 15,
+                                                height: 15,
+                                                decoration:
+                                                    const BoxDecoration(),
+                                              )
+                                            : Image(
+                                                image: NetworkImage(
+                                                  creatorThumbnail ?? '',
+                                                ),
+                                                width: 15,
+                                                height: 15,
+                                              ),
                                       ),
                                       Text(
                                         state
