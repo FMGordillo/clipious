@@ -1,8 +1,7 @@
 String resolveInvidiousWebUrl(String url, String serverUrl) {
   final server = Uri.parse(serverUrl);
   final target = server.resolve(url);
-  if (server.origin != Uri.base.origin ||
-      !const {'http', 'https'}.contains(target.scheme)) {
+  if (!const {'http', 'https'}.contains(target.scheme)) {
     return target.toString();
   }
 
@@ -11,7 +10,9 @@ String resolveInvidiousWebUrl(String url, String serverUrl) {
       path.startsWith('/ggpht/') ||
       path.startsWith('/api/manifest/') ||
       path.startsWith('/companion/') ||
-      path == '/videoplayback' && !target.host.endsWith('.googlevideo.com') ||
+      path == '/videoplayback' &&
+          target.host != 'googlevideo.com' &&
+          !target.host.endsWith('.googlevideo.com') ||
       path == '/latest_version') {
     return target
         .replace(

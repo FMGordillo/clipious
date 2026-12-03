@@ -55,6 +55,30 @@ void main() {
     }
   });
 
+  test('Invidious assets use the configured server on a separate origin', () {
+    const server = 'https://invidious.example:8443';
+    const emitted = 'https://canonical.example';
+    for (final path in [
+      '/vi/video/2.jpg',
+      '/ggpht/avatar',
+      '/api/manifest/hls_variant/index.m3u8',
+      '/companion/videoplayback',
+      '/videoplayback?sig=a%2Fb',
+      '/latest_version?id=video',
+    ]) {
+      expect(resolveInvidiousWebUrl('$emitted$path', server), '$server$path');
+      expect(resolveInvidiousWebUrl(path, server), '$server$path');
+    }
+    for (final url in [
+      'https://rr1.googlevideo.com/videoplayback?sig=a%2Fb',
+      'https://googlevideo.com/videoplayback?sig=a%2Fb',
+      'https://yt3.ggpht.com/avatar',
+      '$emitted/unrelated',
+    ]) {
+      expect(resolveInvidiousWebUrl(url, server), url);
+    }
+  });
+
   test('selected server survives reopening the browser database', () async {
     const server = Server(url: 'https://invidious.example');
     final database = await SembastSqfDb.create();
