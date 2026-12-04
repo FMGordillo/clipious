@@ -26,6 +26,32 @@ String resolveInvidiousWebUrl(String url, String serverUrl) {
   return target.toString();
 }
 
+List<String> resolveInvidiousWebThumbnailUrls(
+  List<String> urls,
+  String serverUrl,
+) {
+  final server = Uri.parse(serverUrl);
+  return urls
+      .expand((url) {
+        final direct = resolveInvidiousWebUrl(url, serverUrl);
+        final target = Uri.parse(direct);
+        if (server.origin == Uri.base.origin &&
+            target.scheme == 'https' &&
+            target.host == 'yt3.googleusercontent.com' &&
+            target.path.length > 1) {
+          final basePath = server.path.replaceFirst(RegExp(r'/+$'), '');
+          final proxy = server.replace(
+            path: '$basePath/ggpht${target.path}',
+            query: target.hasQuery ? target.query : null,
+          );
+          return [proxy.toString(), direct];
+        }
+        return [direct];
+      })
+      .toSet()
+      .toList();
+}
+
 String? resolveInvidiousWebDashUrl(String? url, String serverUrl) {
   if (url == null || Uri.parse(serverUrl).origin != Uri.base.origin) {
     return null;
