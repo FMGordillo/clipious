@@ -1,4 +1,5 @@
 import 'package:auto_route/annotations.dart';
+import 'package:clipious/l10n/generated/app_localizations.dart';
 import 'package:clipious/videos/models/video.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -25,6 +26,7 @@ class TvGridScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     var textTheme = Theme.of(context).textTheme;
+    final locals = AppLocalizations.of(context)!;
     return BlocProvider(
       create: (BuildContext context) =>
           ItemListCubit(ItemListState(itemList: paginatedVideoList)),
@@ -53,27 +55,35 @@ class TvGridScreen extends StatelessWidget {
                     ],
                   ),
                   Expanded(
-                    child: GridView.count(
-                      controller: cubit.scrollController,
-                      childAspectRatio: 16 / 13,
-                      crossAxisCount: 3,
-                      children: [
-                        ...state.items
-                            .where((element) => !element.filterHide)
-                            .map(
-                              (e) => TvVideoItem(
-                                key: ValueKey(e.videoId),
-                                video: e,
-                                autoFocus: false,
-                              ),
+                    child: state.error != ItemListErrors.none
+                        ? Center(
+                            child: FilledButton.tonal(
+                              autofocus: true,
+                              onPressed: cubit.refreshItems,
+                              child: Text(locals.couldntFetchVideos),
                             ),
-                        if (state.loading)
-                          ...repeatWidget(
-                            () => const TvVideoItemPlaceHolder(),
-                            count: 10,
+                          )
+                        : GridView.count(
+                            controller: cubit.scrollController,
+                            childAspectRatio: 16 / 13,
+                            crossAxisCount: 3,
+                            children: [
+                              ...state.items
+                                  .where((element) => !element.filterHide)
+                                  .map(
+                                    (e) => TvVideoItem(
+                                      key: ValueKey(e.videoId),
+                                      video: e,
+                                      autoFocus: false,
+                                    ),
+                                  ),
+                              if (state.loading)
+                                ...repeatWidget(
+                                  () => const TvVideoItemPlaceHolder(),
+                                  count: 10,
+                                ),
+                            ],
                           ),
-                      ],
-                    ),
                   ),
                 ],
               );
