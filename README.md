@@ -218,6 +218,8 @@ clipious linux release
 
 Nix package (x86_64-linux):
 
+To use prebuilt desktop and web packages from `master`, run `cachix use flickloft` once before building. For declarative NixOS setup, add `https://flickloft.cachix.org` to `nix.settings.extra-substituters` and the public key from the [Flickloft cache page](https://app.cachix.org/cache/flickloft) to `nix.settings.extra-trusted-public-keys`, then rebuild your NixOS configuration.
+
 ```bash
 nix build .#flickloft
 nix run .#flickloft
