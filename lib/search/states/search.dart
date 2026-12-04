@@ -31,6 +31,7 @@ class SearchCubit<T extends SearchState> extends Cubit<SearchState> {
 
   @override
   Future<void> close() async {
+    EasyDebounce.cancel('search-suggestions');
     state.queryController.dispose();
     super.close();
   }
@@ -66,10 +67,15 @@ class SearchCubit<T extends SearchState> extends Cubit<SearchState> {
         'search-suggestions',
         const Duration(milliseconds: 500),
         () async {
-          var suggestions = (await service.getSearchSuggestion(
-            state.queryController.value.text,
-          )).suggestions;
-          emit(state.copyWith(suggestions: suggestions));
+          if (isClosed) return;
+          try {
+            var suggestions = (await service.getSearchSuggestion(
+              state.queryController.value.text,
+            )).suggestions;
+            if (!isClosed) emit(state.copyWith(suggestions: suggestions));
+          } catch (_) {
+            // Suggestions are best-effort; ignore transient server errors.
+          }
         },
       );
     }

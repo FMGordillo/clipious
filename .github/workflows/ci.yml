@@ -37,6 +37,7 @@ jobs:
         run: >-
           flutter test --no-pub --file-reporter "json:$RUNNER_TEMP/test-results.json"
           test/bug_report_test.dart test/comments test/player test/utils
+          test/linux_app_integration_test.dart
           test/videos/chapter_test.dart test/videos/views/chapter_list_test.dart
       - name: Upload Flutter test attempts
         if: ${{ !cancelled() && (steps.tests.outcome == 'success' || steps.tests.outcome == 'failure') }}

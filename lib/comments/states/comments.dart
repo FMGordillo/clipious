@@ -22,20 +22,31 @@ class CommentsCubit extends Cubit<CommentsState> {
     emit(state.copyWith(loadingComments: true));
 
     state = this.state.copyWith();
-    VideoComments comments = await service.getComments(
-      state.video.videoId,
-      continuation: state.continuation,
-    );
+    try {
+      VideoComments comments = await service.getComments(
+        state.video.videoId,
+        continuation: state.continuation,
+      );
+      if (isClosed) return;
 
-    var stateComments = state.comments;
-    stateComments.comments.addAll(comments.comments);
-    emit(
-      state.copyWith(
-        comments: stateComments,
-        continuation: comments.continuation,
-        loadingComments: false,
-      ),
-    );
+      var stateComments = state.comments;
+      stateComments.comments.addAll(comments.comments);
+      emit(
+        state.copyWith(
+          comments: stateComments,
+          continuation: comments.continuation,
+          loadingComments: false,
+        ),
+      );
+    } catch (err) {
+      if (isClosed) return;
+      emit(
+        state.copyWith(
+          error: err is InvidiousServiceError ? err.message : err.toString(),
+          loadingComments: false,
+        ),
+      );
+    }
   }
 
   getComments() async {
@@ -57,6 +68,7 @@ class CommentsCubit extends Cubit<CommentsState> {
         sortBy: state.sortBy,
         source: state.source,
       );
+      if (isClosed) return;
       emit(
         state.copyWith(
           comments: comments,
@@ -65,13 +77,14 @@ class CommentsCubit extends Cubit<CommentsState> {
         ),
       );
     } catch (err) {
+      if (isClosed) return;
       state = this.state.copyWith();
-      if (err is InvidiousServiceError) {
-        emit(state.copyWith(error: err.message));
-      } else {
-        emit(state.copyWith(error: err.toString()));
-        rethrow;
-      }
+      emit(
+        state.copyWith(
+          error: err is InvidiousServiceError ? err.message : err.toString(),
+          loadingComments: false,
+        ),
+      );
     }
   }
 }
