@@ -31,9 +31,36 @@ sealed class Server with _$Server {
 
   const Server._();
 
+  static Uri parseInstanceUrl(String value) {
+    final input = value.trim();
+    final uri = Uri.tryParse(input);
+    if (uri == null ||
+        !const {'http', 'https'}.contains(uri.scheme) ||
+        uri.host.isEmpty ||
+        uri.authority.contains('@') ||
+        uri.hasQuery ||
+        uri.hasFragment ||
+        RegExp(r'\s').hasMatch(input) ||
+        uri.port < 1 ||
+        uri.port > 65535) {
+      throw const FormatException('Enter a valid HTTP or HTTPS instance URL');
+    }
+    return uri.replace(path: uri.path.replaceFirst(RegExp(r'/+$'), ''));
+  }
+
   Map<String, String>? headersForUrl(String url) {
-    var useHeaders = url.startsWith(this.url);
-    _log.fine('need header for $url ? $useHeaders');
+    final target = Uri.tryParse(url);
+    final instance = Uri.tryParse(this.url);
+    if (target == null ||
+        instance == null ||
+        target.scheme != instance.scheme ||
+        target.host != instance.host ||
+        target.port != instance.port) {
+      return null;
+    }
+    final path = instance.path.replaceFirst(RegExp(r'/+$'), '');
+    final useHeaders = target.path == path || target.path.startsWith('$path/');
+    _log.fine('need custom headers: $useHeaders');
     return useHeaders ? customHeaders : null;
   }
 

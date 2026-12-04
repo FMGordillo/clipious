@@ -75,6 +75,7 @@ const maxPing = 9007199254740991;
 class Service {
   final log = Logger('Service');
   final Client httpClient;
+  final Duration requestTimeout;
   final _watchedVideosController = StreamController<String>.broadcast();
 
   Stream<String> get watchedVideos => _watchedVideosController.stream;
@@ -83,42 +84,82 @@ class Service {
     _watchedVideosController.add(videoId);
   }
 
-  Service() : httpClient = http.Client();
+  Service({this.requestTimeout = const Duration(seconds: 15)})
+    : httpClient = http.Client();
 
   String urlFormatForLog(Uri? uri) {
     return kDebugMode ? uri.toString() : '${uri?.replace(host: 'xxxxxxxxxx')}';
   }
 
+  Future<Response> _send(
+    Uri uri, {
+    Map<String, String>? headers,
+    String method = 'GET',
+    Object? body,
+  }) async {
+    final abort = Completer<void>();
+    final request = AbortableRequest(method, uri, abortTrigger: abort.future)
+      ..headers.addAll(headers ?? const {});
+    // A redirect must not replay a write or forward instance credentials.
+    request.followRedirects =
+        method == 'GET' &&
+        request.headers.keys.every(
+          (name) => name.toLowerCase() == 'content-type',
+        );
+    if (body is Map<String, String>) {
+      request.bodyFields = body;
+    } else if (body is String) {
+      request.body = body;
+    }
+    try {
+      return await httpClient
+          .send(request)
+          .then(Response.fromStream)
+          .timeout(
+            requestTimeout,
+            onTimeout: () {
+              abort.complete();
+              throw InvidiousServiceError('Invidious request timed out');
+            },
+          );
+    } on ClientException {
+      throw InvidiousServiceError('Could not connect to Invidious');
+    }
+  }
+
+  Uri _instanceEndpoint(String url, String path) {
+    final instance = Server.parseInstanceUrl(url);
+    return instance.replace(path: '${instance.path}$path');
+  }
+
   handleResponse(Response response) {
-    var body = utf8.decode(response.bodyBytes);
     log.info(
       "Response from ${response.request?.method} ${urlFormatForLog(response.request?.url)}, status: ${response.statusCode}",
     );
 
-    if (body.isNotEmpty) {
-      var decoded = jsonDecode(body);
-      String? error;
+    final status = response.statusCode;
+    final success = status >= 200 && status < 300;
+    dynamic decoded;
+    if (response.bodyBytes.isNotEmpty) {
       try {
-        Map<String, dynamic> errorFinder = decoded as Map<String, dynamic>;
-        error = errorFinder.containsKey('error') ? decoded['error'] : null;
-      } catch (err) {
-        // no error we keep going
+        decoded = jsonDecode(utf8.decode(response.bodyBytes));
+      } on FormatException {
+        if (success) {
+          throw InvidiousServiceError(
+            'Invidious returned an invalid JSON response',
+          );
+        }
       }
-
-      if (error != null) {
-        log.severe('Error while calling service: $error');
-        throw InvidiousServiceError(error);
-      }
-
-      return decoded;
-    } else if (response.statusCode < 200 || response.statusCode >= 400) {
-      log.severe(
-        'Error making request to ${response.request?.url}, \n status: ${response.statusCode}, \n Body: ${response.body}',
-      );
+    }
+    if (decoded is Map && decoded['error'] is String) {
+      throw InvidiousServiceError(decoded['error'] as String);
+    }
+    if (!success) {
       throw InvidiousServiceError(
-        'Couldn\'t make request, response code: ${response.statusCode}',
+        'Couldn\'t make request, response code: $status',
       );
     }
+    return decoded;
   }
 
   bool useProxy() {
@@ -136,35 +177,34 @@ class Service {
   }) async {
     try {
       final server = serverOverride ?? (await db.getCurrentlySelectedServer());
-      String url = '${(server).url}$baseUrl';
+      var path = baseUrl;
 
       pathParams?.forEach((key, value) {
-        url = url.replaceAll(key, value);
+        path = path.replaceAll(key, Uri.encodeComponent(value));
       });
 
-      if (useProxy()) {
-        query ??= {};
-        query['local'] = 'true';
-      }
+      final parameters = {...?query, if (useProxy()) 'local': 'true'};
 
       List<String> queryStr = [];
-      query?.forEach((key, value) {
+      parameters.forEach((key, value) {
         if (value != null) {
           queryStr.add('$key=$value');
         }
       });
 
-      if (queryStr.isNotEmpty) {
-        url += '?${queryStr.join('&')}';
-      }
-
-      var uri = Uri.parse(url);
+      var uri = _instanceEndpoint(server.url, path);
+      if (queryStr.isNotEmpty) uri = uri.replace(query: queryStr.join('&'));
       log.info('calling ${urlFormatForLog(uri)}');
 
-      final Map<String, String> headers = Map.from(server.customHeaders);
+      final headers = <String, String>{
+        for (final entry in server.customHeaders.entries)
+          entry.key.toLowerCase(): entry.value,
+      };
 
       if (authenticated) {
-        headers.addAll(getAuthenticationHeaders(server));
+        for (final entry in getAuthenticationHeaders(server).entries) {
+          headers[entry.key.toLowerCase()] = entry.value;
+        }
       }
 
       if (utf16 && !kIsWeb) {
@@ -191,7 +231,7 @@ class Service {
       utf16: true,
       serverOverride: serverOverride,
     );
-    final response = await httpClient.get(req.uri, headers: req.headers);
+    final response = await _send(req.uri, headers: req.headers);
 
     var video = Video.fromJson(handleResponse(response));
     video = (await DeArrow.processVideos([video]))[0];
@@ -209,36 +249,25 @@ class Service {
     String password, {
     Map<String, String>? headers,
   }) async {
-    try {
-      String url = '$serverUrl/login?type=invidious';
-      var map = {'email': username, 'password': password};
-
-      final response = await httpClient.post(
-        Uri.parse(url),
-        body: map,
-        headers: headers,
-      );
-      if (response.statusCode == 302 &&
-          response.headers.containsKey('set-cookie')) {
-        // we have a cookie to parse
-        return response.headers['set-cookie']!
-            .split(';')
-            .firstWhere((element) => element.startsWith('SID='));
-      } else {
-        throw InvidiousServiceError(
-          'wrong error code (${response.statusCode}) or no cookie headers: ${response.headers['set-cookie']}',
-        );
-      }
-    } catch (err, stacktrace) {
-      if (err is InvidiousServiceError) {
-        log.severe(
-          'Failed to log in with cookies: \n ${err.message}',
-          err,
-          stacktrace,
-        );
-      }
-      throw InvidiousServiceError('Wrong username or password');
+    final uri = _instanceEndpoint(
+      serverUrl,
+      '/login',
+    ).replace(queryParameters: {'type': 'invidious'});
+    final response = await _send(
+      uri,
+      method: 'POST',
+      body: {'email': username, 'password': password},
+      headers: headers,
+    );
+    if (response.statusCode == 302 || response.statusCode == 303) {
+      final cookie = RegExp(
+        r'(?:^|,)\s*(SID=[^;,\s]+)',
+      ).firstMatch(response.headers['set-cookie'] ?? '')?.group(1);
+      if (cookie != null) return cookie;
+    } else if (response.statusCode >= 500) {
+      handleResponse(response);
     }
+    throw InvidiousServiceError('Wrong username or password');
   }
 
   Future<String> logIn(String serverUrl) async {
@@ -255,7 +284,7 @@ class Service {
                   ),
                 },
               );
-    final url = Uri.parse('$serverUrl/authorize_token').replace(
+    final url = _instanceEndpoint(serverUrl, '/authorize_token').replace(
       queryParameters: {
         'scopes': ':feed,:subscriptions*,:playlists*,:history*',
         'callback_url': callback?.toString() ?? '$callbackScheme://',
@@ -321,7 +350,7 @@ class Service {
     }
 
     var req = await buildRequest(urlGetTrending, query: query);
-    final response = await httpClient.get(req.uri, headers: req.headers);
+    final response = await _send(req.uri, headers: req.headers);
 
     Iterable i = handleResponse(response);
     var list = List<Video>.from(i.map((e) => Video.fromJson(e)));
@@ -331,7 +360,7 @@ class Service {
 
   Future<List<Video>> getPopular() async {
     var req = await buildRequest(urlGetPopular);
-    final response = await httpClient.get(req.uri, headers: req.headers);
+    final response = await _send(req.uri, headers: req.headers);
     Iterable i = handleResponse(response);
     var list = List<Video>.from(i.map((e) => Video.fromJson(e)));
     list = (await postProcessVideos(list)).cast();
@@ -359,7 +388,7 @@ class Service {
         'duration': duration != SearchDuration.any ? duration.name : null,
       },
     );
-    final response = await httpClient.get(req.uri, headers: req.headers);
+    final response = await _send(req.uri, headers: req.headers);
     Iterable i = handleResponse(response);
     // only getting videos for now
     SearchResults results = SearchResults();
@@ -398,7 +427,7 @@ class Service {
       authenticated: true,
     );
 
-    final response = await httpClient.get(req.uri, headers: req.headers);
+    final response = await _send(req.uri, headers: req.headers);
     var feed = UserFeed.fromJson(handleResponse(response));
     feed.videos = (await postProcessVideos(feed.videos ?? [])).cast();
     feed.notifications = (await postProcessVideos(
@@ -475,10 +504,7 @@ class Service {
       urlSearchSuggestions,
       query: {"q": Uri.encodeQueryComponent(query)},
     );
-    final response = await httpClient.get(
-      request.uri,
-      headers: request.headers,
-    );
+    final response = await _send(request.uri, headers: request.headers);
     SearchSuggestion search = SearchSuggestion.fromJson(
       handleResponse(response),
     );
@@ -505,12 +531,13 @@ class Service {
     Map<String, String>? headers,
   ) async {
     try {
-      String url = serverUrl + urlStats;
-      log.info('Calling $url');
-      final response = await httpClient.get(Uri.parse(url), headers: headers);
-      Map<String, dynamic> json = handleResponse(response);
-
-      if (json.containsKey("software") &&
+      final response = await _send(
+        _instanceEndpoint(serverUrl, urlStats),
+        headers: headers,
+      );
+      final json = handleResponse(response);
+      if (json is Map &&
+          json['software'] is Map &&
           json['software']['name'] == 'invidious') {
         return;
       } else {
@@ -539,7 +566,7 @@ class Service {
       authenticated: true,
     );
 
-    final response = await httpClient.post(req.uri, headers: req.headers);
+    final response = await _send(req.uri, headers: req.headers, method: 'POST');
     log.info('${response.statusCode} - ${response.body}');
 
     if (response.statusCode == 204 || response.statusCode == 403) {
@@ -558,7 +585,11 @@ class Service {
       authenticated: true,
     );
 
-    final response = await httpClient.delete(req.uri, headers: req.headers);
+    final response = await _send(
+      req.uri,
+      headers: req.headers,
+      method: 'DELETE',
+    );
     log.info('${response.statusCode} - ${response.body}');
 
     if (response.statusCode == 204 || response.statusCode == 403) {
@@ -582,7 +613,7 @@ class Service {
 
     var req = await buildRequest(urlGetSubscriptions, authenticated: true);
 
-    final response = await httpClient.get(req.uri, headers: req.headers);
+    final response = await _send(req.uri, headers: req.headers);
     Iterable i = handleResponse(response);
 
     return List<Subscription>.from(i.map((e) => Subscription.fromJson(e)));
@@ -606,7 +637,7 @@ class Service {
       pathParams: {':id': videoId},
       query: queryStr,
     );
-    final response = await httpClient.get(req.uri, headers: req.headers);
+    final response = await _send(req.uri, headers: req.headers);
     return VideoComments.fromJson(handleResponse(response));
   }
 
@@ -619,7 +650,7 @@ class Service {
       utf16: true,
     );
 
-    final response = await httpClient.get(req.uri, headers: req.headers);
+    final response = await _send(req.uri, headers: req.headers);
 
     var channel = Channel.fromJson(handleResponse(response));
     channel.latestVideos = (await postProcessVideos(
@@ -647,7 +678,7 @@ class Service {
       query: {'continuation': continuation, 'sort_by': sortBy.name},
       utf16: true,
     );
-    final response = await httpClient.get(req.uri, headers: req.headers);
+    final response = await _send(req.uri, headers: req.headers);
 
     var videosWithContinuation = VideosWithContinuation.fromJson(
       handleResponse(response),
@@ -675,7 +706,7 @@ class Service {
       query: {'continuation': continuation},
       utf16: true,
     );
-    final response = await httpClient.get(req.uri, headers: req.headers);
+    final response = await _send(req.uri, headers: req.headers);
 
     var videosWithContinuation = VideosWithContinuation.fromJson(
       handleResponse(response),
@@ -696,7 +727,7 @@ class Service {
       query: {'continuation': continuation},
       utf16: true,
     );
-    final response = await httpClient.get(req.uri, headers: req.headers);
+    final response = await _send(req.uri, headers: req.headers);
 
     var videosWithContinuation = VideosWithContinuation.fromJson(
       handleResponse(response),
@@ -711,7 +742,7 @@ class Service {
     try {
       var req = await buildRequest(urlGetUserPlaylists, authenticated: true);
 
-      final response = await httpClient.get(req.uri, headers: req.headers);
+      final response = await _send(req.uri, headers: req.headers);
       Iterable i = handleResponse(response);
       var list = List<Playlist>.from(i.map((e) => Playlist.fromJson(e)));
       if (postProcessing) {
@@ -737,7 +768,7 @@ class Service {
       query: {'continuation': continuation},
     );
 
-    final response = await httpClient.get(req.uri, headers: req.headers);
+    final response = await _send(req.uri, headers: req.headers);
     var channelPlaylists = ChannelPlaylists.fromJson(handleResponse(response));
     for (int i = 0; i < channelPlaylists.playlists.length; i++) {
       var pl = channelPlaylists.playlists[i];
@@ -758,8 +789,9 @@ class Service {
 
     log.info(jsonEncode(body));
 
-    final response = await httpClient.post(
+    final response = await _send(
       req.uri,
+      method: 'POST',
       headers: req.headers,
       body: jsonEncode(body),
     );
@@ -777,8 +809,9 @@ class Service {
 
     Map<String, String> body = {'videoId': videoId};
 
-    final response = await httpClient.post(
+    final response = await _send(
       req.uri,
+      method: 'POST',
       headers: req.headers,
       body: jsonEncode(body),
     );
@@ -793,7 +826,11 @@ class Service {
       forceJson: true,
     );
 
-    final response = await httpClient.delete(req.uri, headers: req.headers);
+    final response = await _send(
+      req.uri,
+      headers: req.headers,
+      method: 'DELETE',
+    );
     handleResponse(response);
   }
 
@@ -808,7 +845,11 @@ class Service {
       forceJson: true,
     );
 
-    final response = await httpClient.delete(req.uri, headers: req.headers);
+    final response = await _send(
+      req.uri,
+      headers: req.headers,
+      method: 'DELETE',
+    );
     handleResponse(response);
   }
 
@@ -820,7 +861,7 @@ class Service {
       forceJson: true,
     );
 
-    final response = await httpClient.get(req.uri, headers: req.headers);
+    final response = await _send(req.uri, headers: req.headers);
     Iterable i = handleResponse(response);
 
     return List<String>.from(i.map((e) => e as String));
@@ -852,7 +893,11 @@ class Service {
       forceJson: true,
     );
 
-    final response = await httpClient.delete(req.uri, headers: req.headers);
+    final response = await _send(
+      req.uri,
+      headers: req.headers,
+      method: 'DELETE',
+    );
     handleResponse(response);
   }
 
@@ -863,7 +908,11 @@ class Service {
       authenticated: true,
       forceJson: true,
     );
-    final response = await httpClient.delete(req.uri, headers: req.headers);
+    final response = await _send(
+      req.uri,
+      headers: req.headers,
+      method: 'DELETE',
+    );
     handleResponse(response);
   }
 
@@ -884,33 +933,23 @@ class Service {
       forceJson: true,
     );
 
-    final response = await httpClient.post(req.uri, headers: req.headers);
+    final response = await _send(req.uri, headers: req.headers, method: 'POST');
     handleResponse(response);
   }
 
   Future<Duration?> pingServer(String url) async {
-    int start = DateTime.now().millisecondsSinceEpoch;
-    String fullUri = '$url$urlStats';
-    log.fine('ping $fullUri');
-    final response = await httpClient.get(
-      Uri.parse(fullUri),
-      headers: {'Content-Type': 'application/json; charset=utf-16'},
-    );
-
+    final timer = Stopwatch()..start();
     try {
-      handleResponse(response);
-      var diff = DateTime.now().millisecondsSinceEpoch - start;
-      return Duration(milliseconds: diff);
+      await validateServer(url, null);
+      return timer.elapsed;
     } catch (err, stacktrace) {
-      log.severe('couldn;t ping $url', err, stacktrace);
+      log.fine('Could not ping instance', err, stacktrace);
       return null;
     }
   }
 
   Future<List<InvidiousPublicServer>> getPublicServers() async {
-    final response = await httpClient.get(
-      Uri.parse(urlGetInvidiousPublicServers),
-    );
+    final response = await _send(Uri.parse(urlGetInvidiousPublicServers));
     List<InvidiousPublicServer> servers = [];
     Iterable i = handleResponse(response);
 
@@ -939,7 +978,7 @@ class Service {
       query: {'page': page?.toString()},
     );
 
-    final response = await httpClient.get(req.uri, headers: req.headers);
+    final response = await _send(req.uri, headers: req.headers);
     var playlist = Playlist.fromJson(handleResponse(response));
     var oldLength = playlist.videos.length;
     playlist = playlist.copyWith(
@@ -964,7 +1003,7 @@ class Service {
       authenticated: true,
     );
 
-    final response = await httpClient.get(req.uri, headers: req.headers);
+    final response = await _send(req.uri, headers: req.headers);
     var playlist = Playlist.fromJson(handleResponse(response));
     var oldLength = playlist.videos.length;
     playlist = playlist.copyWith(
