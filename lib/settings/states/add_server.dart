@@ -35,16 +35,12 @@ class AddServerCubit extends Cubit<AddServerState> {
   Future<Server?> validateServer() async {
     emit(state.copyWith(loading: true));
     try {
-      var serverUrl = urlController.value.text.trim();
+      final serverUrl = Server.parseInstanceUrl(urlController.text).toString();
 
       final existingServer = db.getServer(serverUrl);
 
       if (existingServer != null) {
         throw ServerAlreadyExists();
-      }
-
-      if (serverUrl.endsWith("/")) {
-        serverUrl = serverUrl.substring(0, serverUrl.length - 1);
       }
 
       await service.validateServer(serverUrl, state.headers);
@@ -88,18 +84,12 @@ class AddServerCubit extends Cubit<AddServerState> {
   }
 
   bool get validUrl {
-    var regExp = RegExp(r'^(http://|https://)');
-    if (!urlController.text.trim().startsWith(regExp)) {
+    try {
+      Server.parseInstanceUrl(urlController.text);
+      return true;
+    } on FormatException {
       return false;
     }
-
-    final urlWithoutProtocol = urlController.text.replaceAll(regExp, "").trim();
-
-    if (urlWithoutProtocol.isEmpty) {
-      return false;
-    }
-
-    return true;
   }
 
   setAdvancedTest(bool advancedTest) {
