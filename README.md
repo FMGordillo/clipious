@@ -46,7 +46,9 @@ along with this program.  If not, see <https://www.gnu.org/licenses/>.
 - Return YouTube dislikes
 
 ## Installation
-The best way to install is to get it directly from the [GitHub releases page](https://github.com/FMGordillo/flickloft/releases/latest). Using [Obtainium](https://github.com/ImranR98/Obtainium) can help keeping the app up to date.
+Install from the [GitHub releases page](https://github.com/FMGordillo/flickloft/releases/latest) or [add Flickloft to Obtainium](https://apps.obtainium.imranr.dev/redirect?r=obtainium://add/https://github.com/FMGordillo/flickloft) to get updates.
+
+If Flickloft doesn't show up in Obtainium search, paste `https://github.com/FMGordillo/flickloft` into **Add App**. Leave **Include prereleases** off: `ci-N` tags don't contain the app version.
 
 Each release ships one APK per CPU. Pick the one for your device:
 
