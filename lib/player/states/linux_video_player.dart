@@ -471,6 +471,7 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
 
   @override
   List<String> getAudioTracks() =>
+      _webAdaptivePlayer?.audioTracks ??
       _audioTracks.map((entry) => entry.label).toList();
 
   @override
@@ -497,9 +498,11 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
   }
 
   @override
-  int selectedAudioTrack() => _audioTracks.indexWhere(
-    (entry) => entry.track == mkPlayer.state.track.audio,
-  );
+  int selectedAudioTrack() =>
+      _webAdaptivePlayer?.selectedAudioTrack ??
+      _audioTracks.indexWhere(
+        (entry) => entry.track == mkPlayer.state.track.audio,
+      );
 
   @override
   int selectedSubtitle() => _selectedSubtitle;
@@ -576,6 +579,11 @@ class LinuxVideoPlayerCubit extends MediaPlayerCubit<VideoPlayerState> {
 
   @override
   Future<void> selectAudioTrack(int index) async {
+    final adaptivePlayer = _webAdaptivePlayer;
+    if (adaptivePlayer != null) {
+      adaptivePlayer.selectAudioTrack(index);
+      return;
+    }
     final tracks = _audioTracks;
     if (index < 0 || index >= tracks.length) return;
     final entry = tracks[index];

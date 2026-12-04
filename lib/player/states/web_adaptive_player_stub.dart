@@ -11,5 +11,11 @@ class WebAdaptivePlayer {
 
   void selectQuality(int index) {}
 
+  List<String> get audioTracks => [];
+
+  int get selectedAudioTrack => -1;
+
+  void selectAudioTrack(int index) {}
+
   Future<void> dispose() async {}
 }
