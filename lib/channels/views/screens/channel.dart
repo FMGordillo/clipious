@@ -26,6 +26,19 @@ class ChannelScreen extends StatelessWidget {
               ChannelCubit(ChannelController(channelId: channelId)),
           child: BlocBuilder<ChannelCubit, ChannelController>(
             builder: (context, channelState) {
+              if (!channelState.loading && channelState.channel == null) {
+                return Scaffold(
+                  appBar: AppBar(),
+                  body: Center(
+                    child: TextButton(
+                      onPressed: context.read<ChannelCubit>().onReady,
+                      child: Text(
+                        '${locals.itemlistErrorGeneric}. ${locals.retry}',
+                      ),
+                    ),
+                  ),
+                );
+              }
               var deviceType = getDeviceType();
               return AutoTabsRouter.tabBar(
                 key: ValueKey(channelState.channel),

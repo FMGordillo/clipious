@@ -123,7 +123,11 @@ class Service {
             },
           );
     } on ClientException {
-      throw InvidiousServiceError('Could not connect to Invidious');
+      throw InvidiousServiceError(
+        kIsWeb
+            ? 'Could not connect to Invidious. Check the server URL and whether it allows requests from this site (CORS).'
+            : 'Could not connect to Invidious',
+      );
     }
   }
 
