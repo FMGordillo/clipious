@@ -12,7 +12,7 @@
   libpulseaudio,
 }:
   flutter.buildFlutterApplication ((import ./flutter-common.nix {inherit lib;}) // {
-    pname = "clipious";
+    pname = "flickloft";
 
     src = lib.cleanSourceWith {
       src = ../.;
