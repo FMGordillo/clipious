@@ -75,15 +75,21 @@ jobs:
             gh release create "ci-$GITHUB_RUN_NUMBER" --target "$GITHUB_SHA" --prerelease \
               --title "Flickloft $version (${GITHUB_SHA::7})" "${apks[@]}"
           fi
-      - name: Keep the latest five CI prereleases
+      - name: Keep the latest five prereleases
         if: github.ref == 'refs/heads/master'
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          old_tags=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases?per_page=100" |
-            jq -rs '[.[][] | select(.prerelease and (.draft | not) and (.tag_name | test("^ci-[0-9]+$")))]
-              | sort_by(.tag_name[3:] | tonumber) | reverse | .[5:][] | .tag_name')
-          for tag in $old_tags; do
-            gh release delete "$tag" --cleanup-tag --yes
-          done
+          # shortcut: scans the latest 1000 releases, paginate if the backlog exceeds that.
+          old_tags=$(gh release list --limit 1000 --exclude-drafts --json tagName,isPrerelease,createdAt |
+            jq -r '[.[] | select(.isPrerelease)] | sort_by(.createdAt) | reverse | .[5:][] | .tagName')
+          while IFS= read -r tag; do
+            [[ -n "$tag" ]] || continue
+            tag_ref=$(git ls-remote --refs origin "refs/tags/$tag")
+            if [[ -n "$tag_ref" ]]; then
+              gh release delete --cleanup-tag --yes -- "$tag"
+            else
+              gh release delete --yes -- "$tag"
+            fi
+          done <<< "$old_tags"
