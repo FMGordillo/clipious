@@ -1,6 +1,7 @@
 import 'package:bloc/bloc.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
 import 'package:clipious/channels/models/channel_sort_by.dart';
+import 'package:logging/logging.dart';
 
 import '../../globals.dart';
 import '../models/channel.dart';
@@ -8,22 +9,30 @@ import '../models/channel.dart';
 part 'channel.freezed.dart';
 
 class ChannelCubit extends Cubit<ChannelController> {
+  final _log = Logger('ChannelCubit');
+
   ChannelCubit(super.initialState) {
     onReady();
   }
 
   Future<void> onReady() async {
-    var state = this.state.copyWith();
-    bool isSubscribed = await service.isSubscribedToChannel(state.channelId);
-    Channel channel = await service.getChannel(state.channelId);
-
-    emit(
-      state.copyWith(
-        channel: channel,
-        loading: false,
-        isSubscribed: isSubscribed,
-      ),
-    );
+    emit(state.copyWith(loading: true));
+    try {
+      final isSubscribed = await service.isSubscribedToChannel(state.channelId);
+      final channel = await service.getChannel(state.channelId);
+      if (!isClosed) {
+        emit(
+          state.copyWith(
+            channel: channel,
+            loading: false,
+            isSubscribed: isSubscribed,
+          ),
+        );
+      }
+    } catch (error, stackTrace) {
+      _log.warning('Could not load channel', error, stackTrace);
+      if (!isClosed) emit(state.copyWith(channel: null, loading: false));
+    }
   }
 
   /*

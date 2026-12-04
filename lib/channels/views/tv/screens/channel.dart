@@ -51,6 +51,17 @@ class TvChannelScreen extends StatelessWidget {
             builder: (context, tv) {
               var tvCubit = context.read<TvChannelCubit>();
 
+              if (!channel.loading && channel.channel == null) {
+                return Center(
+                  child: TextButton(
+                    autofocus: true,
+                    onPressed: context.read<ChannelCubit>().onReady,
+                    child: Text(
+                      '${locals.itemlistErrorGeneric}. ${locals.retry}',
+                    ),
+                  ),
+                );
+              }
               return channel.loading
                   ? const Center(
                       child: SizedBox(
