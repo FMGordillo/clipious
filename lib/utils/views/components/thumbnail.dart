@@ -27,11 +27,17 @@ class Thumbnail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     ColorScheme colors = Theme.of(context).colorScheme;
-    final initialState = ThumbnailState(urls: thumbnails ?? const []);
     return FutureBuilder<Server?>(
       future: db.getCurrentlySelectedServer(),
       builder: (context, server) {
-        return !server.hasData || server.data == null
+        final instance = server.data;
+        final urls = thumbnails ?? const <String>[];
+        final initialState = ThumbnailState(
+          urls: kIsWeb && instance != null
+              ? resolveInvidiousWebThumbnailUrls(urls, instance.url)
+              : urls,
+        );
+        return instance == null
             ? Container(
                 decoration: decoration,
                 width: width,
@@ -53,17 +59,16 @@ class Thumbnail extends StatelessWidget {
                       final cubit = context.read<ThumbnailCubit>();
 
                       final selected = state.selected!;
-                      final serverUrl = server.data!.url;
-                      final url = kIsWeb
-                          ? resolveInvidiousWebUrl(selected, serverUrl)
-                          : selected.startsWith('/')
-                          ? serverUrl + selected
+                      final url = !kIsWeb && selected.startsWith('/')
+                          ? instance.url + selected
                           : selected;
 
                       return CachedNetworkImage(
                         key: ValueKey(url),
                         cacheKey: url,
-                        httpHeaders: server.data?.customHeaders,
+                        httpHeaders: kIsWeb
+                            ? instance.headersForUrl(url)
+                            : instance.customHeaders,
                         errorListener: (value) => cubit.onThumbnailFailed(),
                         imageBuilder: (context, imageProvider) =>
                             AnimatedContainer(

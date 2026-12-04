@@ -77,6 +77,8 @@ class _VideoPlayerState extends State<VideoPlayer> {
                   mkv.Video(
                     controller: cubit.videoController,
                     controls: mkv.NoVideoControls,
+                    // The cubit serializes browser wake lock requests.
+                    wakelock: !kIsWeb,
                   ),
                   if (!(widget.disableControls ?? false))
                     PlayerControls(mediaPlayerCubit: cubit),

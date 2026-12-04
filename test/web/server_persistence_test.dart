@@ -79,6 +79,21 @@ void main() {
     }
   });
 
+  test('same-origin thumbnails try the image proxy before the CDN', () {
+    final origin = Uri.base.origin;
+    const banner = 'https://yt3.googleusercontent.com/banner=w2560?key=a%2Fb';
+    const other = 'https://example.com/banner';
+    expect(resolveInvidiousWebThumbnailUrls([banner, banner, other], origin), [
+      '$origin/ggpht/banner=w2560?key=a%2Fb',
+      banner,
+      other,
+    ]);
+    expect(
+      resolveInvidiousWebThumbnailUrls([banner], 'https://invidious.example'),
+      [banner],
+    );
+  });
+
   test('selected server survives reopening the browser database', () async {
     const server = Server(url: 'https://invidious.example');
     final database = await SembastSqfDb.create();
