@@ -63,7 +63,7 @@ class AddServerCubit extends Cubit<AddServerState> {
 
       return Server(url: serverUrl, customHeaders: state.headers);
     } finally {
-      emit(state.copyWith(loading: false));
+      if (!isClosed) emit(state.copyWith(loading: false));
     }
   }
 
