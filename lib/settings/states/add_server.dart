@@ -1,10 +1,7 @@
-import 'dart:async';
-
 import 'package:bloc/bloc.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:freezed_annotation/freezed_annotation.dart';
-import 'package:clipious/settings/models/errors/cannot_add_server_error.dart';
 import 'package:clipious/settings/models/errors/server_already_exists.dart';
 import 'package:clipious/settings/models/errors/wrong_thumbnail_url.dart';
 
@@ -14,8 +11,6 @@ import '../models/db/server.dart';
 part 'add_server.freezed.dart';
 
 class AddServerCubit extends Cubit<AddServerState> {
-  static const _requestTimeout = Duration(seconds: 15);
-
   final TextEditingController urlController = TextEditingController(
     text: kIsWeb ? Uri.base.origin : 'https://',
   );
@@ -42,23 +37,24 @@ class AddServerCubit extends Cubit<AddServerState> {
     try {
       var serverUrl = urlController.value.text.trim();
 
+      final existingServer = db.getServer(serverUrl);
+
+      if (existingServer != null) {
+        throw ServerAlreadyExists();
+      }
+
       if (serverUrl.endsWith("/")) {
         serverUrl = serverUrl.substring(0, serverUrl.length - 1);
       }
 
-      if (db.getServer(serverUrl) != null) {
-        throw ServerAlreadyExists();
-      }
-
-      await service
-          .validateServer(serverUrl, state.headers)
-          .timeout(_requestTimeout);
+      await service.validateServer(serverUrl, state.headers);
 
       if (state.advancedTest) {
         Server server = Server(url: serverUrl, customHeaders: state.headers);
-        final video = await service
-            .getVideo('dQw4w9WgXcQ', serverOverride: server)
-            .timeout(_requestTimeout);
+        final video = await service.getVideo(
+          'dQw4w9WgXcQ',
+          serverOverride: server,
+        );
 
         final invalidThumbnailUrls = video.videoThumbnails
             .map((e) => e.url)
@@ -70,8 +66,6 @@ class AddServerCubit extends Cubit<AddServerState> {
       }
 
       return Server(url: serverUrl, customHeaders: state.headers);
-    } on TimeoutException catch (error) {
-      throw CannotAddServerError(error: error.toString());
     } finally {
       if (!isClosed) emit(state.copyWith(loading: false));
     }
